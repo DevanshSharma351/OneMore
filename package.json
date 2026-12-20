@@ -11,23 +11,25 @@
     "npm": ">=10"
   },
   "scripts": {
-    "build": "forge build --root contracts --skip test && node scripts/deploy/abi.ts",
+    "build": "forge build --root contracts --skip test && node scripts/deploy/abi.ts && node scripts/deploy/schema.ts",
     "abi:check": "forge build --root contracts --skip test && node scripts/deploy/abi.ts --check",
     "typecheck": "tsc --noEmit",
     "format": "forge fmt --root contracts && prettier --write packages/matcher packages/shared/src scripts/deploy scripts/round scripts/test",
     "format:check": "forge fmt --root contracts --check && prettier --check packages/matcher packages/shared/src scripts/deploy scripts/round scripts/test",
-    "test": "npm run abi:check && npm run typecheck && npm run test:unit && npm run test:solidity && npm run test:integration",
+    "test": "npm run schema:check && npm run typecheck && npm run test:unit && npm run test:solidity && npm run test:integration",
     "check": "npm run format:check && npm test",
     "test:protocol": "node --test scripts/test/protocol.test.ts",
     "test:unit": "node --test packages/matcher/test/*.test.ts scripts/test/*.test.ts",
     "test:solidity": "forge test --root contracts",
-    "test:integration": "node --test scripts/test/*.integration.ts",
+    "test:integration": "npm run abi:check && node --test scripts/test/*.integration.ts",
     "demo": "npm run build:quiet && node scripts/round/local.ts",
     "local": "npm run build:quiet && node scripts/round/local.ts --interactive",
     "wallet:testnet": "node scripts/deploy/wallet.ts",
     "build:quiet": "forge build --root contracts --skip test --quiet && node scripts/deploy/abi.ts --check",
     "deploy:base": "npm run build:quiet && node scripts/deploy/deploy.ts",
-    "round": "node scripts/round/cli.ts"
+    "round": "node scripts/round/cli.ts",
+    "schema:check": "node scripts/deploy/schema.ts --check",
+    "test:exhaustive": "node scripts/test/exhaustive.ts"
   },
   "dependencies": {
     "@openzeppelin/contracts": "5.6.1",
@@ -36,7 +38,9 @@
   },
   "devDependencies": {
     "@types/node": "24.19.5",
+    "esbuild": "0.28.2",
     "prettier": "3.10.3",
+    "qrcode-generator": "2.0.4",
     "typescript": "7.1.2"
   }
 }

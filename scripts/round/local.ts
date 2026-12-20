@@ -9,6 +9,7 @@ import {
   type Receipt,
   type RoundManifest,
 } from '@onemore/shared/protocol';
+import { startPreview } from './preview/server.ts';
 import { startAnvil } from '../deploy/anvil.ts';
 import { deploy } from '../deploy/network.ts';
 import { finalize, readReceipt, withdraw, submitRound } from './engine.ts';
@@ -28,6 +29,7 @@ async function main() {
   const anvil = await startAnvil(interactive ? 8545 : 0);
   const { net } = anvil;
   const owner = syntheticAccount();
+  let preview: Awaited<ReturnType<typeof startPreview>> | undefined;
   try {
     await anvil.fund(owner.address);
     const { deployment, gasUsed } = await deploy(net, owner);
@@ -97,6 +99,13 @@ async function main() {
       writeFileSync(new URL(label + '.json', dir), serialize(r.manifest));
       await show(label, r.manifest);
     }
+    preview = await startPreview(
+      net,
+      deployment,
+      { isha: rounds.isha.manifest, zoya: rounds.zoya.manifest },
+      process.argv.includes('--phone'),
+    );
+    console.log('Open the read-only receipt preview · ' + preview.origin.href);
     console.log('Read the two local manifests in packages/shared/deployments/31337/.');
     console.log('Type isha or zoya to withdraw once, read to refresh, or quit to stop.');
     const lines = createInterface({ input: stdin, output: stdout });
@@ -126,7 +135,7 @@ async function main() {
       lines.close();
     }
   } finally {
-    await anvil.close();
+    await Promise.all([preview?.close(), anvil.close()]);
   }
 }
 

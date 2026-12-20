@@ -10,6 +10,28 @@ Reproduce with `npm run check` and `npm run demo` from the root. These are engin
 | Offers | [Foundry tests](../contracts/test/Decisions.t.sol) check batched alternatives, unproven awards, repeated funds, omitted exclusions, priority, wrong wallets, exit binding, round isolation and deadline boundaries. |
 | Operator input | [Input tests](../scripts/test/input.test.ts) exercise strict JSON parsing, signature and deployment validation, altered openings and missing disclosures. |
 | Transactions | [Anvil tests](../scripts/test/round.integration.ts) send real signed transactions to a disposable local chain, check all five scenarios and event history, resume a partial round, detect a duplicate retry and fail on a disconnected RPC. |
+| Reader | [Link checks](../scripts/test/reader.test.ts) and the [local preview test](../scripts/test/preview.integration.ts) check QR field restrictions, read-only RPC access, no local file route, unchanged application references, and failure on a wrong code hash or disconnected chain. |
+
+## Full matrix check
+
+Run `npm run test:exhaustive` for the longer, offchain check. A separate [augmenting-path algorithm](../scripts/test/exhaustive.ts) agreed on membership for all 1,048,576 possible eligibility matrices and their 4,007,197 legal one-recipient exits. All 5,055,773 lists also passed the independent checks for eligibility, uniqueness, shortage witnesses, exit coverage and continuing recipients. This run supplies every answer to the model. The 512-completion test separately covers the selective-disclosure example. Neither count represents Solidity transactions.
+
+## Receipt rehearsal
+
+The local preview was exercised at 360 and 390 CSS pixels. Isha's exit changed the original reference to General while preserving the opening waitlist record. Zoya's exit kept it waitlisted. An invalid URL and a stopped Anvil node both showed “Unable to verify” and retry. Both generated QR samples were rasterized and independently decoded at widths of 175, 205, 230, 244 and 460 pixels. Testing on a physical second device remains a separate step.
+
+## Static review
+
+Slither 0.11.6 analyzed the entry point with solc 0.8.39 and 102 detectors. After review, the remaining four findings were low-severity comparisons of block time against the setup and withdrawal deadlines. The deadlines deliberately use chain time. The Foundry suite tests both sides of the boundary. The compiler also warns about a future reserved identifier in the pinned OpenZeppelin dependency.
+
+The direct compiler invocation avoids unresolved inherited contracts reported by the Foundry import mode. Run from the repository root, with the pinned native compiler available as `solc` and Slither installed.
+
+```sh
+slither contracts/src/OneMore.sol --compile-force-framework solc \
+  --solc-remaps '@openzeppelin/=node_modules/@openzeppelin/' \
+  --solc-args "--allow-paths .,node_modules --optimize --evm-version cancun" \
+  --exclude-dependencies --filter-paths 'node_modules|test/' --fail-medium
+```
 
 ## Why the shortage check works
 
@@ -19,12 +41,12 @@ For this example, seven yes answers support all funded pairs. The four First-yea
 
 ## Example Anvil measurements
 
-Foundry 1.7.1, solc 0.8.39, Cancun, optimizer 200 runs. Runtime bytecode measured 11,790 bytes. The following values are illustrative gas units. Random calldata changes gas slightly. Base Sepolia transaction cost also includes network-dependent fees.
+Foundry 1.7.1, solc 0.8.39, Cancun, optimizer 200 runs. Runtime bytecode measured 11,979 bytes. The following values are illustrative gas units. Random calldata changes gas slightly. Base Sepolia transaction cost also includes network-dependent fees.
 
 | Action | Measured gas |
 | --- | ---: |
-| Deployment | 2,613,865 |
-| Round creation, registration × 5, freeze and open combined | about 1,226,000 |
+| Deployment | 2,654,722 |
+| Round creation, registration × 5, freeze and open combined | about 1,227,000 |
 | One withdrawal with all receipt updates | about 75,000 |
 | No-exit finalization | about 68,150 |
 

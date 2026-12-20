@@ -102,9 +102,11 @@ contract OneMore is Credentials {
             if (rank == 0 || rank > 5) revert InvalidExit(rank);
             uint8 bit = uint8(1) << (rank - 1);
             if ((remaining & bit) == 0) revert InvalidExit(rank);
-            DecisionVerifier.check(evidence, a.decision, rank, original);
+            uint8 replacement = DecisionVerifier.check(evidence, a.decision, rank, original);
             r.decisions[rank] = a.decision;
-            remaining &= ~bit;
+            // Continuity guarantees that the only original recipient absent
+            // from this replacement is the specified exit.
+            remaining &= replacement;
             emit DecisionApproved(roundId, rank, a.decision);
         }
         if (remaining != 0) revert MissingAlternative();

@@ -56,8 +56,8 @@ abstract contract Credentials is IOneMore, EIP712 {
         internal
         pure
     {
-        (address signer, ECDSA.RecoverError err,) = ECDSA.tryRecoverCalldata(digest, signature);
-        if (err != ECDSA.RecoverError.NoError || signer != expected) revert InvalidSignature();
+        // OpenZeppelin rejects malformed signatures before the signer comparison.
+        if (ECDSA.recoverCalldata(digest, signature) != expected) revert InvalidSignature();
     }
 
     function _checkPolicy(Policy calldata p, bytes calldata approvalA, bytes calldata approvalB)

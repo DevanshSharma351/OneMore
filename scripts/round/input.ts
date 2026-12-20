@@ -30,6 +30,7 @@ const bytes32 = z
   .transform((v) => v.toLowerCase() as Hex);
 const address = z
   .string()
+  .regex(/^0x[0-9a-fA-F]{40}$/)
   .refine((v) => isAddress(v) && v !== zeroAddress)
   .transform((v) => v as Hex);
 const signature = z
@@ -81,7 +82,7 @@ const registration = z.strictObject({
   consent: signature,
   openings: z.array(opening).max(4),
 });
-const input = z.strictObject({
+export const roundInputSchema = z.strictObject({
   schemaVersion: z.literal(SCHEMA_VERSION),
   chainId,
   contractAddress: address,
@@ -118,7 +119,7 @@ export function parseInput(raw: string): RoundInput {
   } catch {
     throw new Error('Round input is not valid JSON.');
   }
-  const result = input.safeParse(json);
+  const result = roundInputSchema.safeParse(json);
   if (!result.success) {
     const issue = result.error.issues[0];
     throw new Error(

@@ -4,6 +4,7 @@
   "type": "module",
   "exports": {
     "./abi": "./src/generated/oneMore.ts",
-    "./protocol": "./src/protocol.ts"
+    "./protocol": "./src/protocol.ts",
+    "./reader": "./src/reader.ts"
   }
 }

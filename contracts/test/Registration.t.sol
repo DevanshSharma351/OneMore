@@ -4,6 +4,7 @@ pragma solidity 0.8.39;
 import {RoundHarness} from "./RoundHarness.sol";
 import {IOneMore} from "../src/IOneMore.sol";
 import {OneMore} from "../src/OneMore.sol";
+import {ECDSA} from "@openzeppelin/contracts/utils/cryptography/ECDSA.sol";
 
 contract RegistrationTest is RoundHarness {
     function testBothApprovalsRequiredAndBoundToOrder() public {
@@ -105,7 +106,7 @@ contract RegistrationTest is RoundHarness {
         vm.expectRevert(IOneMore.InvalidSignature.selector);
         _register(data);
         data.consent = hex"1234";
-        vm.expectRevert(IOneMore.InvalidSignature.selector);
+        vm.expectRevert(abi.encodeWithSelector(ECDSA.ECDSAInvalidSignatureLength.selector, 2));
         _register(data);
     }
 

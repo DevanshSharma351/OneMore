@@ -1,0 +1,267 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "properties": {
+    "schemaVersion": {
+      "type": "number",
+      "const": 1
+    },
+    "chainId": {
+      "anyOf": [
+        {
+          "type": "number",
+          "const": 31337
+        },
+        {
+          "type": "number",
+          "const": 84532
+        }
+      ]
+    },
+    "contractAddress": {
+      "$ref": "#/$defs/__schema0"
+    },
+    "policy": {
+      "type": "object",
+      "properties": {
+        "roundId": {
+          "$ref": "#/$defs/__schema1"
+        },
+        "issuer": {
+          "$ref": "#/$defs/__schema0"
+        },
+        "sponsorA": {
+          "$ref": "#/$defs/__schema0"
+        },
+        "sponsorB": {
+          "$ref": "#/$defs/__schema0"
+        },
+        "priorityHash": {
+          "$ref": "#/$defs/__schema1"
+        },
+        "fundRulesHash": {
+          "$ref": "#/$defs/__schema1"
+        },
+        "benefitInr": {
+          "type": "number",
+          "const": 25000
+        },
+        "allowSourceChanges": {
+          "type": "boolean",
+          "const": true
+        },
+        "registrationDeadline": {
+          "$ref": "#/$defs/__schema2"
+        },
+        "withdrawalDeadline": {
+          "$ref": "#/$defs/__schema2"
+        }
+      },
+      "required": [
+        "roundId",
+        "issuer",
+        "sponsorA",
+        "sponsorB",
+        "priorityHash",
+        "fundRulesHash",
+        "benefitInr",
+        "allowSourceChanges",
+        "registrationDeadline",
+        "withdrawalDeadline"
+      ],
+      "additionalProperties": false
+    },
+    "approvalA": {
+      "$ref": "#/$defs/__schema3"
+    },
+    "approvalB": {
+      "$ref": "#/$defs/__schema3"
+    },
+    "registrations": {
+      "type": "array",
+      "prefixItems": [
+        {
+          "$ref": "#/$defs/__schema4"
+        },
+        {
+          "$ref": "#/$defs/__schema4"
+        },
+        {
+          "$ref": "#/$defs/__schema4"
+        },
+        {
+          "$ref": "#/$defs/__schema4"
+        },
+        {
+          "$ref": "#/$defs/__schema4"
+        }
+      ],
+      "items": false,
+      "minItems": 5,
+      "maxItems": 5
+    },
+    "privateEligibility": {
+      "type": "array",
+      "prefixItems": [
+        {
+          "$ref": "#/$defs/__schema5"
+        },
+        {
+          "$ref": "#/$defs/__schema5"
+        },
+        {
+          "$ref": "#/$defs/__schema5"
+        },
+        {
+          "$ref": "#/$defs/__schema5"
+        },
+        {
+          "$ref": "#/$defs/__schema5"
+        }
+      ],
+      "items": false,
+      "minItems": 5,
+      "maxItems": 5
+    }
+  },
+  "required": [
+    "schemaVersion",
+    "chainId",
+    "contractAddress",
+    "policy",
+    "approvalA",
+    "approvalB",
+    "registrations",
+    "privateEligibility"
+  ],
+  "additionalProperties": false,
+  "$defs": {
+    "__schema0": {
+      "type": "string",
+      "pattern": "^0x[0-9a-fA-F]{40}$"
+    },
+    "__schema1": {
+      "type": "string",
+      "pattern": "^0x[0-9a-fA-F]{64}$"
+    },
+    "__schema2": {
+      "type": "string",
+      "pattern": "^(0|[1-9][0-9]{0,19})$"
+    },
+    "__schema3": {
+      "type": "string",
+      "pattern": "^0x[0-9a-fA-F]{128}1[bBcC]$"
+    },
+    "__schema4": {
+      "type": "object",
+      "properties": {
+        "credential": {
+          "type": "object",
+          "properties": {
+            "roundId": {
+              "$ref": "#/$defs/__schema1"
+            },
+            "policyHash": {
+              "$ref": "#/$defs/__schema1"
+            },
+            "applicationId": {
+              "$ref": "#/$defs/__schema1"
+            },
+            "holder": {
+              "$ref": "#/$defs/__schema0"
+            },
+            "rank": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 5
+            },
+            "expiresAt": {
+              "$ref": "#/$defs/__schema2"
+            },
+            "commitments": {
+              "type": "array",
+              "prefixItems": [
+                {
+                  "$ref": "#/$defs/__schema1"
+                },
+                {
+                  "$ref": "#/$defs/__schema1"
+                },
+                {
+                  "$ref": "#/$defs/__schema1"
+                },
+                {
+                  "$ref": "#/$defs/__schema1"
+                }
+              ],
+              "items": false,
+              "minItems": 4,
+              "maxItems": 4
+            }
+          },
+          "required": [
+            "roundId",
+            "policyHash",
+            "applicationId",
+            "holder",
+            "rank",
+            "expiresAt",
+            "commitments"
+          ],
+          "additionalProperties": false
+        },
+        "issuerSignature": {
+          "$ref": "#/$defs/__schema3"
+        },
+        "publicMask": {
+          "$ref": "#/$defs/__schema5"
+        },
+        "consent": {
+          "$ref": "#/$defs/__schema3"
+        },
+        "openings": {
+          "maxItems": 4,
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/__schema6"
+          }
+        }
+      },
+      "required": [
+        "credential",
+        "issuerSignature",
+        "publicMask",
+        "consent",
+        "openings"
+      ],
+      "additionalProperties": false
+    },
+    "__schema5": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 15
+    },
+    "__schema6": {
+      "type": "object",
+      "properties": {
+        "fund": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 3
+        },
+        "eligible": {
+          "type": "boolean"
+        },
+        "salt": {
+          "$ref": "#/$defs/__schema1"
+        }
+      },
+      "required": [
+        "fund",
+        "eligible",
+        "salt"
+      ],
+      "additionalProperties": false
+    }
+  }
+}

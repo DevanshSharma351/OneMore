@@ -8,6 +8,8 @@
 | viem contract calls and events | [`@onemore/shared/abi`](../packages/shared/src/generated/oneMore.ts) |
 | One signed Kabir example, digests and receipt | [v1.json](../packages/shared/examples/v1.json) |
 | Runnable signing and encoding checks | [protocol.test.ts](../scripts/test/protocol.test.ts) |
+| JSON schemas for editor validation | [Local round input](../packages/shared/schema/round-input.schema.json) · [Public manifest](../packages/shared/schema/round-manifest.schema.json) |
+| Browser-safe receipt links and pinned reads | [`@onemore/shared/reader`](../packages/shared/src/reader.ts) |
 | Contract interface | [IOneMore.sol](../contracts/src/IOneMore.sol) |
 
 ```sh
@@ -81,14 +83,11 @@ Registration calldata and logs are public and permanent, including the holder's 
 A supplies a `RoundManifest` with `schemaVersion`, `chainId`, `contractAddress`, `deploymentBlock`, `deploymentTx`, `runtimeCodeHash`, `roundId`, `sampleApplicationId` (rank 4), `openingTx` and `withdrawalDeadline`. Verify chain ID at RPC and pin the address and code hash to the trusted deployment. The receipt QR contains only the verifier origin and path plus `?roundId=0x…&applicationId=0x…`. Never accept a chain, RPC URL or contract override from the QR.
 
 ```ts
-import { oneMoreAbi } from '@onemore/shared/abi'
-import type { ReadReceipt } from '@onemore/shared/protocol'
+import { createReceiptReader, parseReceiptLink } from '@onemore/shared/reader'
 
-const readReceipt: ReadReceipt = ({ roundId, applicationId }) =>
-  publicClient.readContract({
-    address: manifest.contractAddress, abi: oneMoreAbi,
-    functionName: 'getReceipt', args: [roundId, applicationId],
-  })
+// Use a trusted Base Sepolia manifest and HTTPS RPC configured at build time.
+const readReceipt = createReceiptReader(manifest, rpcUrl)
+const receipt = await readReceipt(parseReceiptLink(new URL(location.href)))
 ```
 
 | Field | Meaning |
@@ -98,6 +97,8 @@ const readReceipt: ReadReceipt = ({ roundId, applicationId }) =>
 | `openingFund`, `currentFund` | Fund ID or 255. General is **0**. Check the sentinel explicitly. |
 | `reason` | 0 None, 1 Shortage, 2 Withdrawn, 3 Promoted from the waitlist, 4 Reassigned to a different source. |
 | `phase` | 0 Registering, 1 Frozen, 2 Open, 3 Final. The next receipt after a successful withdrawal is already Final. |
+
+For Anvil development only, pass `{ local: true }` as the third argument and use the current 31337 manifest. The helper checks chain ID, deployment block and runtime code hash and reads the receipt at the same block as the code. Catch errors from link parsing and all reads.
 
 - Read without a wallet. RPC failure, unknown round, mismatched deployment or invalid identifiers must show **Unable to verify** with retry. An unknown application on a known round has its own honest “No record” state. Never substitute the example.
 - Query `ReceiptUpdated` by both indexed IDs from `BigInt(manifest.deploymentBlock)`. Order by block and log index. Show confirmed transaction links from the pinned explorer. `getRound` supplies phase, current exit rank and deadlines. `getDecision(roundId, exitRank)` returns the approved list. Use exit 0 for the opening. `getEvidence(roundId, rank)` returns the yes and no masks.

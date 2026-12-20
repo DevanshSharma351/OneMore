@@ -16,7 +16,7 @@ npm run check
 npm run demo
 ```
 
-The demo launches a disposable Anvil node, signs five fresh rounds, sends transactions, reads the results back and shuts down. No wallet setup or faucet is needed. For an interactive run use `npm run local` and type `isha`, `zoya`, `read` or `quit`. Each exit has its own round. In another terminal `npm run round -- read-local isha` reads rank 4 without a wallet.
+The demo launches a disposable Anvil node, signs five fresh rounds, sends transactions, reads the results back and shuts down. No wallet setup or faucet is needed. For an interactive run, use `npm run local`. Open the printed preview link, choose Isha’s round, type `isha` in the terminal and select **Check again** on the original receipt. Repeat with Zoya’s round and `zoya`. Type `quit` to stop. For a phone on the same trusted Wi-Fi, see the [QR rehearsal](docs/OPERATIONS.md#local-rehearsal).
 
 | Scenario | Meera | Arjun | Isha | Kabir | Zoya | Funded |
 | --- | --- | --- | --- | --- | --- | --- |
@@ -39,6 +39,6 @@ After Isha leaves, a vacancy-only refill leaves Hostel empty. Reassigning Arjun 
 ## Checks and limits
 
 - `npm run test:protocol` checks the shared example with viem alone. `npm run check` also checks formatting, the generated ABI, strict TypeScript, matcher tests, Foundry tests and real Anvil transactions.
-- A second algorithm checks all 512 possible completions of the nine hidden answers, across the opening and four exits. All 2,560 comparisons concern recipient membership. The onchain verifier checks eligibility, priority and continuity. The lowest fund-ID tie-break is a display choice made by the matcher.
+- Run `npm run test:exhaustive` to compare all 1,048,576 possible matrices and their one-exit lists against a second algorithm. A separate test checks all 512 possible completions of the nine hidden answers, across the opening and four exits. All 2,560 comparisons concern recipient membership. The onchain verifier checks eligibility, priority and continuity. The lowest fund-ID tie-break is a display choice made by the matcher.
 - [Test evidence and trust assumptions](docs/VERIFICATION.md) cover failures, gas, privacy and scope. Neither the reference CLI nor its fixtures are the end-user app. Developer B owns the two apps, issuer and wallet UX.
 - The target public network is [Base Sepolia](https://docs.base.org/get-started/connect-to-base), chain 84532. The offline vector and local Anvil manifests are development data. Use only a confirmed public manifest for a deployed verifier.

@@ -19,7 +19,7 @@ library DecisionVerifier {
         uint8 exitRank,
         uint8 originalRecipients
     ) internal pure returns (uint8 recipients) {
-        uint8 used;
+        uint8 used = 0;
         for (uint8 i; i < 5; ++i) {
             uint8 rank = i + 1;
             uint8 rankBit = uint8(1) << i;
@@ -53,7 +53,7 @@ library DecisionVerifier {
         if ((witness & self) == 0 || (witness & ~(earlierRecipients | self)) != 0) {
             revert IOneMore.InvalidShortage(rank);
         }
-        uint8 possible;
+        uint8 possible = 0;
         for (uint8 i; i < 5; ++i) {
             if ((witness & (uint8(1) << i)) != 0) possible |= 15 & ~negatives[i];
         }

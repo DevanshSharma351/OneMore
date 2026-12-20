@@ -2,11 +2,15 @@
 
 ## Local rehearsal
 
-From the repository root run `npm ci --ignore-scripts` once. Run `npm run build` after a Solidity interface change. Commit the regenerated ABI with the interface. CI-style checks use `npm run check` and fail if the ABI differs.
+From the repository root run `npm ci --ignore-scripts` once. Run `npm run build` after a Solidity interface or wire schema change. Commit the generated ABI and schemas with the interface. `npm run check` detects drift.
 
 ```sh
 npm run local
 ```
+
+Open the receipt preview URL printed in the terminal. Choose a round, check the rank and leave the tab open. Type `isha` or `zoya` in the terminal and select **Check again** on the original receipt. This development preview has no wallet, sample fallback or signing route.
+
+For a phone on the same **trusted private Wi-Fi**, use `npm run local -- --phone` instead. Open the printed URL on the computer and scan one of the two QR codes. This explicitly shares only the development preview and its four permitted read methods on a private IPv4 interface. Anvil stays on loopback. Other devices on that network can view these synthetic receipts while the process is running. Do not forward the port or serve the workspace directory. A phone connected to an isolated guest network may be unable to reach the computer.
 
 This starts a new node at `http://127.0.0.1:8545` with no unlocked accounts. It writes two ignored manifests to `packages/shared/deployments/31337/`. In a second terminal, run the following before and after typing `isha` or `zoya` in the first terminal.
 
@@ -76,4 +80,4 @@ Only the generated ABI and public Base Sepolia manifests belong in Git. Review t
 | `packages/shared/deployments/84532/` | Verified public records only. Review the chain, address, deployment block, code hash, sample reference and transaction links. |
 | `packages/shared/examples/v1.json` | Offline signing example for tests. The sample domain is a dummy address. |
 
-The ignored directory uses owner-only permissions, not encryption. Keep it out of backups and development server roots. Serve only the app's built output. When setting up Vite, deny `**/.local/**`, `**/*.key` and local round files in addition to its default deny list. Never put keys or unpublished answers in a `VITE_*` variable. A lost coordinator prevents new setup on that deployment. Already open rounds remain independently usable.
+The ignored directory uses owner-only permissions and stores its contents unencrypted. Keep it out of backups and development server roots. Serve only the app's built output. When setting up Vite, deny `**/.local/**`, `**/*.key` and local round files in addition to its default deny list. Never put keys or unpublished answers in a `VITE_*` variable. A lost coordinator prevents new setup on that deployment. Already open rounds remain independently usable.
