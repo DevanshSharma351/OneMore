@@ -1,16 +1,44 @@
 # OneMore
 
-OneMore lets a student prove a scholarship eligibility fact and check what happened to their place when a recipient leaves. This ChainShift PS-04 prototype uses fictional records and four equal ₹25,000 tuition waivers.
+When a student gives up a tuition waiver, can another student use it? OneMore records the original offer, the reason for waiting and every permitted replacement before anyone withdraws. A student can then check the outcome with the same private application reference, even if the college portal is offline.
 
-**Building the student app or independent verifier?** Start with [the v1 developer handoff](docs/PROTOCOL.md) and its [signed example](packages/shared/examples/v1.json).
+This is a **ChainShift PS-04 prototype** with five fictional applicants and four equal ₹25,000 tuition waivers. The contract records decisions. It holds no money and issues no tokens.
 
-Use Node 24 and npm. The shared contract interface and signing example work without a live network.
+**Developers** can start with the [shared signing and receipt protocol](docs/PROTOCOL.md), [signed Kabir example](packages/shared/examples/v1.json) and [operator guide](docs/OPERATIONS.md).
+
+## Run the decision engine
+
+Use Node 24, npm 10 or later and [Foundry](https://getfoundry.sh/). The tested Foundry release is 1.7.1. The first Solidity build fetches the pinned 0.8.39 compiler.
 
 ```sh
 npm ci --ignore-scripts
-npm run test:protocol
+npm run check
+npm run demo
 ```
 
-For the contract, install [Foundry](https://getfoundry.sh/). The workspace pins Solidity 0.8.39. Run `npm run build` to regenerate the viem ABI and `npm run check` to check the workspace.
+The demo launches a disposable Anvil node, signs five fresh rounds, sends transactions, reads the results back and shuts down. No wallet setup or faucet is needed. For an interactive run use `npm run local` and type `isha`, `zoya`, `read` or `quit`. Each exit has its own round. In another terminal `npm run round -- read-local isha` reads rank 4 without a wallet.
 
-The intended public network is Base Sepolia. There is no public deployment in this initial handoff. The signing example is synthetic and offline. Keep private inputs and test keys under the ignored `.local/` directory.
+| Scenario | Meera | Arjun | Isha | Kabir | Zoya | Funded |
+| --- | --- | --- | --- | --- | --- | --- |
+| Opening or no exit | General | Engineering | Hostel | Waiting | First-year | 4 |
+| Meera exits | Left | Engineering | Hostel | General | First-year | 4 |
+| Arjun exits | Engineering | Left | Hostel | General | First-year | 4 |
+| Isha exits | Engineering | Hostel | Left | **General** | First-year | **4** |
+| Zoya exits | General | Engineering | Hostel | **Waiting** | Left | **3** |
+
+After Isha leaves, a vacancy-only refill leaves Hostel empty. Reassigning Arjun to Hostel and Meera to Engineering frees General for Kabir. Everyone who stays keeps the same benefit. When Zoya leaves, none of the four remaining applicants can use First-year. Leaving it empty is the correct outcome.
+
+## How the decision is checked
+
+1. Two mock sponsors sign the same [EIP-712](https://eips.ethereum.org/EIPS/eip-712) policy, including the ordered roster hash, issuer, fund rules, equal value, allowed source changes and deadlines.
+2. An issuer signs four salted commitments per holder. A holder can present a single fact privately. Publishing a set of openings requires a separate holder signature. The contract verifies each consent and opening before freezing a unique roster.
+3. The [matcher](packages/matcher/src/index.ts) ranks all 501 partial one-to-one assignments by funded count, priority membership and lowest fund sequence. It produces the opening and one replacement per offered rank.
+4. The [contract](contracts/src/OneMore.sol) accepts an award only with a verified yes. Every waitlisted person needs a [shortage witness](contracts/src/DecisionVerifier.sol). For Kabir, ranks 1–4 all have a verified no for First-year. Even if every hidden answer were yes, those four applicants could use at most three funds.
+5. All alternatives are checked atomically. An offered wallet can activate only its own replacement before the deadline. The first exit is final. If nobody leaves, anyone can finalize the original list from the deadline onward. No issuer or server is required for either action.
+
+## Checks and limits
+
+- `npm run test:protocol` checks the shared example with viem alone. `npm run check` also checks formatting, the generated ABI, strict TypeScript, matcher tests, Foundry tests and real Anvil transactions.
+- A second algorithm checks all 512 possible completions of the nine hidden answers, across the opening and four exits. All 2,560 comparisons concern recipient membership. The onchain verifier checks eligibility, priority and continuity. The lowest fund-ID tie-break is a display choice made by the matcher.
+- [Test evidence and trust assumptions](docs/VERIFICATION.md) cover failures, gas, privacy and scope. Neither the reference CLI nor its fixtures are the end-user app. Developer B owns the two apps, issuer and wallet UX.
+- The target public network is [Base Sepolia](https://docs.base.org/get-started/connect-to-base), chain 84532. The offline vector and local Anvil manifests are development data. Use only a confirmed public manifest for a deployed verifier.

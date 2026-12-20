@@ -16,13 +16,23 @@
     "typecheck": "tsc --noEmit",
     "format": "forge fmt --root contracts && prettier --write packages/matcher packages/shared/src scripts/deploy scripts/round scripts/test",
     "format:check": "forge fmt --root contracts --check && prettier --check packages/matcher packages/shared/src scripts/deploy scripts/round scripts/test",
-    "test": "npm run abi:check && npm run typecheck && npm run test:protocol",
+    "test": "npm run abi:check && npm run typecheck && npm run test:unit && npm run test:solidity && npm run test:integration",
     "check": "npm run format:check && npm test",
-    "test:protocol": "node --test scripts/test/protocol.test.ts"
+    "test:protocol": "node --test scripts/test/protocol.test.ts",
+    "test:unit": "node --test packages/matcher/test/*.test.ts scripts/test/*.test.ts",
+    "test:solidity": "forge test --root contracts",
+    "test:integration": "node --test scripts/test/*.integration.ts",
+    "demo": "npm run build:quiet && node scripts/round/local.ts",
+    "local": "npm run build:quiet && node scripts/round/local.ts --interactive",
+    "wallet:testnet": "node scripts/deploy/wallet.ts",
+    "build:quiet": "forge build --root contracts --skip test --quiet && node scripts/deploy/abi.ts --check",
+    "deploy:base": "npm run build:quiet && node scripts/deploy/deploy.ts",
+    "round": "node scripts/round/cli.ts"
   },
   "dependencies": {
     "@openzeppelin/contracts": "5.6.1",
-    "viem": "2.58.14"
+    "viem": "2.58.14",
+    "zod": "4.6.7"
   },
   "devDependencies": {
     "@types/node": "24.19.5",

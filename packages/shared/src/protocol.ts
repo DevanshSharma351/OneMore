@@ -115,7 +115,13 @@ export function answerCommitment(ref: ReceiptRef, opening: Opening): Hex {
   return hashStruct({
     types: answerTypes,
     primaryType: 'Answer',
-    data: { ...ref, ...opening },
+    data: {
+      roundId: ref.roundId,
+      applicationId: ref.applicationId,
+      fund: opening.fund,
+      eligible: opening.eligible,
+      salt: opening.salt,
+    },
   });
 }
 
@@ -187,6 +193,12 @@ export function presentationMessage(
     domain,
     types: presentationTypes,
     primaryType: 'Presentation',
-    message: { credentialDigest, fund, ...request },
+    message: {
+      credentialDigest,
+      fund,
+      audience: request.audience,
+      challenge: request.challenge,
+      expiresAt: request.expiresAt,
+    },
   } as const;
 }

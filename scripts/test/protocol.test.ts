@@ -111,3 +111,16 @@ test('a one-fact presentation is distinct from publication consent', async () =>
     expected.credentialDigest,
   );
 });
+
+test('extra JSON properties cannot replace the selected fund, digest or application', () => {
+  const request = { ...fact.request, credentialDigest: p.roundId, fund: 3 };
+  const presentation = presentationMessage(
+    d,
+    expected.credentialDigest,
+    fact.opening.fund,
+    request,
+  );
+  assert.equal(hashTypedData(presentation), expected.presentationDigest);
+  const opening = { ...fact.opening, applicationId: example.idsByRank[0], roundId: p.priorityHash };
+  assert.equal(answerCommitment(fact.credential, opening), expected.answerCommitment);
+});

@@ -1,0 +1,79 @@
+# Running OneMore
+
+## Local rehearsal
+
+From the repository root run `npm ci --ignore-scripts` once. Run `npm run build` after a Solidity interface change. Commit the regenerated ABI with the interface. CI-style checks use `npm run check` and fail if the ABI differs.
+
+```sh
+npm run local
+```
+
+This starts a new node at `http://127.0.0.1:8545` with no unlocked accounts. It writes two ignored manifests to `packages/shared/deployments/31337/`. In a second terminal, run the following before and after typing `isha` or `zoya` in the first terminal.
+
+```sh
+npm run round -- read-local isha
+npm run round -- read-local zoya
+```
+
+Both should begin with rank 4, status 2 and fund 255. Isha's round changes to status 3 and fund 0. Zoya's stays at status 2 and fund 255. Both finish in phase 3. Stop with `quit`. Each restart creates fresh addresses and IDs. The old manifests cease to be valid when that node stops.
+
+## Base Sepolia deployment
+
+Use this sequence only for fictional test data. The Base Sepolia coordinator is an isolated disposable account. Never supply a personal key, recovery phrase or real funds. The public RPC defaults to `https://sepolia.base.org`. Set `BASE_SEPOLIA_RPC_URL` to a trusted Base Sepolia HTTPS endpoint if needed. The client checks chain 84532 before signing.
+
+```sh
+npm run check
+npm run wallet:testnet
+```
+
+The wallet command prints only a public address and reuses the same account on this machine. Fund that address with [Base Sepolia test ETH](https://docs.base.org/get-started/get-funds). Ethereum Sepolia is a separate network. Run the following once funded.
+
+```sh
+npm run deploy:base
+```
+
+The command stores the submitted transaction hash privately before waiting for confirmation. It checks the creation transaction against the local build, the deployment receipt, code hash, rules and coordinator. It writes `packages/shared/deployments/84532/contract.json`. A retry verifies the existing deployment or recovers the saved transaction. Review any failed or pending hash on [BaseScan](https://sepolia.basescan.org/). Keep the same build and coordinator while recovering.
+
+### Publish one fresh round
+
+Choose a unique lowercase label such as `rehearsal-isha`. The prepare command is a synthetic signing adapter for development. For teammate-supplied input, skip prepare and put the [signed RoundInput](PROTOCOL.md) in `.local/rehearsal-isha.round.json` with file mode 0600 and parent mode 0700.
+
+```sh
+npm run round -- prepare rehearsal-isha
+npm run round -- check rehearsal-isha
+npm run round -- publish rehearsal-isha
+npm run round -- read rehearsal-isha
+```
+
+- `prepare` uses fresh mock sponsors, issuer, holder wallets, application IDs and salts. Finish publication within one hour. The synthetic withdrawal window closes 14 days after preparation. Check the exact deadline against the planned presentation time.
+- `check` validates the structure, chain, policy, approval signatures, credential expiry, exact consent mask, opening commitments and all lists without sending transactions.
+- `publish` creates the round, registers five applications, freezes and opens. It verifies each confirmed decision and rank 4 before publishing the public manifest. If interrupted, reuse the same input and label. Check unresolved transactions first. The script checks existing registrations before resuming and cannot replace a different published manifest.
+- `read` needs only the public manifest and a working RPC. On a clean machine run `npm ci --ignore-scripts` and then the read command. No coordinator key or private round file is needed.
+- To try Zoya, use a **fresh** label such as `rehearsal-zoya`. Never use up a live pitch round to verify setup. Use separate demo and rehearsal labels.
+
+### Withdraw or finalize
+
+The app sends `withdraw(roundId)` from the appropriate holder. For an operator-generated synthetic round the CLI can sign with the corresponding local test holder. Only that recipient needs test gas. If it has zero, the command reports the public address before sending anything. Top it up with Base Sepolia test ETH and retry.
+
+```sh
+npm run round -- withdraw rehearsal-isha 3
+npm run round -- read rehearsal-isha
+npm run round -- withdraw rehearsal-zoya 5
+npm run round -- read rehearsal-zoya
+```
+
+For a no-exit round run `npm run round -- finalize <label>` once the deadline has passed. The contract allows anyone to finalize. The CLI uses the local coordinator as a gas payer for this call.
+
+## Files and privacy
+
+Only the generated ABI and public Base Sepolia manifests belong in Git. Review the files before pushing. No private input is needed in either public page.
+
+| Location | Handling |
+| --- | --- |
+| `.local/base-sepolia-coordinator.key` | Plaintext disposable test key on this machine, mode 0600. Keep it private. |
+| `.local/<label>.holders.json` | Synthetic holder keys for the CLI. Anyone with a key can exercise that holder's exit. |
+| `.local/<label>.round.json` | Local signed input and private eligibility masks. Never copy into apps, static hosting or logs. |
+| `packages/shared/deployments/84532/` | Verified public records only. Review the chain, address, deployment block, code hash, sample reference and transaction links. |
+| `packages/shared/examples/v1.json` | Offline signing example for tests. The sample domain is a dummy address. |
+
+The ignored directory uses owner-only permissions, not encryption. Keep it out of backups and development server roots. Serve only the app's built output. When setting up Vite, deny `**/.local/**`, `**/*.key` and local round files in addition to its default deny list. Never put keys or unpublished answers in a `VITE_*` variable. A lost coordinator prevents new setup on that deployment. Already open rounds remain independently usable.

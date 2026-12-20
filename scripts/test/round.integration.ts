@@ -1,0 +1,203 @@
+import { strict as assert } from 'node:assert';
+import { test } from 'node:test';
+import { isAddressEqual } from 'viem';
+import { oneMoreAbi } from '@onemore/shared/abi';
+import {
+  NO_FUND,
+  Phase,
+  Reason,
+  Status,
+  type Deployment,
+  type ReceiptRef,
+} from '@onemore/shared/protocol';
+import { startAnvil } from '../deploy/anvil.ts';
+import { deploy, network, verifyDeployment } from '../deploy/network.ts';
+import { finalize, readReceipt, readRound, submitRound, withdraw } from '../round/engine.ts';
+import { randomId, syntheticAccount, syntheticInput } from '../round/synthetic.ts';
+
+const opening = [0, 1, 2, 255, 3];
+const expected = new Map([
+  [1, [255, 1, 2, 0, 3]],
+  [2, [1, 255, 2, 0, 3]],
+  [3, [1, 2, 255, 0, 3]],
+  [5, [0, 1, 2, 255, 255]],
+  [0, opening],
+]);
+
+test(
+  'real Anvil deployment, every exit, deadline, history, and recovery',
+  { timeout: 60_000 },
+  async (t) => {
+    const anvil = await startAnvil();
+    t.after(anvil.close);
+    const { net } = anvil;
+    const owner = syntheticAccount();
+    await anvil.fund(owner.address);
+    const { deployment, gasUsed } = await deploy(net, owner);
+    const target = { address: deployment.contractAddress, abi: oneMoreAbi };
+    assert(gasUsed > 0n);
+    t.diagnostic('Deployment gas ' + gasUsed);
+
+    await t.test('chain, code, address and deployment transaction must all match', async () => {
+      const wrong: Deployment[] = [
+        { ...deployment, chainId: 84532 },
+        { ...deployment, runtimeCodeHash: randomId() },
+        { ...deployment, contractAddress: owner.address },
+        { ...deployment, deploymentBlock: '2' },
+      ];
+      for (const item of wrong) await assert.rejects(verifyDeployment(net, item));
+      await assert.rejects(verifyDeployment(net, deployment, syntheticAccount().address));
+      assert.throws(() => network(31337, 'https://sepolia.base.org'));
+      assert.throws(() => network(84532, 'http://127.0.0.1:8545'));
+      assert.throws(() => network(1 as 84532, 'https://example.org'));
+    });
+
+    for (const [exitRank, funds] of expected) {
+      await t.test('opening, history and final receipts for exit rank ' + exitRank, async (t) => {
+        const holders = Array.from({ length: 5 }, syntheticAccount);
+        const now = (await net.client.getBlock()).timestamp;
+        const input = await syntheticInput(deployment, now, holders);
+        const publicResults: bigint[] = [];
+        const manifest = await submitRound(net, deployment, owner, input, (_, receipt) =>
+          publicResults.push(receipt.gasUsed),
+        );
+        assert.equal(publicResults.length, 8);
+        const { roundId, sampleApplicationId } = manifest;
+        const ref: ReceiptRef = { roundId, applicationId: sampleApplicationId };
+        const before = await readReceipt(net, deployment, ref);
+        assert.deepEqual(before, {
+          included: true,
+          rank: 4,
+          openingStatus: Status.Waitlisted,
+          openingFund: NO_FUND,
+          currentStatus: Status.Waitlisted,
+          currentFund: NO_FUND,
+          reason: Reason.Shortage,
+          phase: Phase.Open,
+        });
+        const unknown = await readReceipt(net, deployment, { ...ref, applicationId: randomId() });
+        assert(!unknown.included && unknown.rank === 0 && unknown.currentFund === NO_FUND);
+        await assert.rejects(readReceipt(net, deployment, { ...ref, roundId: randomId() }));
+        const outsider = syntheticAccount();
+        for (const account of [outsider, holders[3]!]) {
+          await assert.rejects(
+            net.client.simulateContract({
+              ...target,
+              account,
+              functionName: 'withdraw',
+              args: [roundId],
+            }),
+            /NotRecipient/,
+          );
+        }
+        const signer = exitRank ? holders[exitRank - 1]! : outsider;
+        assert(!isAddressEqual(signer.address, owner.address));
+        await anvil.fund(signer.address);
+        if (!exitRank) {
+          await anvil.control.setNextBlockTimestamp({ timestamp: input.policy.withdrawalDeadline });
+          await anvil.control.mine({ blocks: 1 });
+        }
+        const tx = exitRank
+          ? await withdraw(net, manifest, signer)
+          : await finalize(net, manifest, signer);
+        assert.equal(tx.status, 'success');
+        assert(isAddressEqual(tx.from, signer.address));
+        t.diagnostic(
+          'Setup gas ' +
+            publicResults.reduce((a, b) => a + b, 0n) +
+            ', final action gas ' +
+            tx.gasUsed,
+        );
+        const info = await readRound(net, manifest, roundId);
+        assert.equal(info.exitRank, exitRank);
+        assert.equal(info.phase, Phase.Final);
+        for (const [i, r] of input.registrations.entries()) {
+          const receipt = await readReceipt(net, manifest, r.credential);
+          assert.equal(receipt.openingFund, opening[i]);
+          assert.equal(receipt.currentFund, funds[i]);
+          const status =
+            i + 1 === exitRank
+              ? Status.Withdrawn
+              : funds[i] === NO_FUND
+                ? Status.Waitlisted
+                : Status.Offered;
+          assert.equal(receipt.currentStatus, status);
+          assert.equal(receipt.phase, Phase.Final);
+        }
+        const logs = await net.client.getContractEvents({
+          ...target,
+          eventName: 'ReceiptUpdated',
+          args: ref,
+          fromBlock: BigInt(manifest.deploymentBlock),
+          toBlock: 'latest',
+          strict: true,
+        });
+        assert.deepEqual(
+          logs.map((l) => l.args.phase),
+          [Phase.Registering, Phase.Open, Phase.Final],
+        );
+        assert.equal(logs[1]?.transactionHash, manifest.openingTx);
+        assert.equal(logs[2]?.transactionHash, tx.transactionHash);
+        assert.equal(logs[2]?.args.fund, funds[3]);
+        assert.equal(
+          logs[2]?.args.reason,
+          funds[3] === NO_FUND ? Reason.Shortage : Reason.Promoted,
+        );
+        await assert.rejects(
+          net.client.simulateContract({
+            ...target,
+            account: holders[0]!,
+            functionName: 'withdraw',
+            args: [roundId],
+          }),
+          /WrongPhase/,
+        );
+      });
+    }
+
+    await t.test(
+      'resume after registration 2, then rerun without sending a duplicate',
+      async () => {
+        const input = await syntheticInput(
+          deployment,
+          (await net.client.getBlock()).timestamp,
+          Array.from({ length: 5 }, syntheticAccount),
+        );
+        const progress: string[] = [];
+        await assert.rejects(
+          submitRound(net, deployment, owner, input, (step) => {
+            progress.push(step);
+            if (step === 'register 2') throw new Error('stop after confirmation');
+          }),
+          /stop after confirmation/,
+        );
+        const partial = await readRound(net, deployment, input.policy.roundId);
+        assert.equal(partial.registered, 2);
+        const first = await submitRound(net, deployment, owner, input, (step) =>
+          progress.push(step),
+        );
+        assert.deepEqual(progress, [
+          'createRound',
+          'register 1',
+          'register 2',
+          'register 3',
+          'register 4',
+          'register 5',
+          'freeze',
+          'openOffers',
+        ]);
+        const second = await submitRound(net, deployment, owner, input, () =>
+          assert.fail('must not write'),
+        );
+        assert.deepEqual(first, second);
+      },
+    );
+
+    await t.test('disconnected RPC is an error, with no synthetic fallback', async () => {
+      await anvil.close();
+      await assert.rejects(
+        readReceipt(net, deployment, { roundId: randomId(), applicationId: randomId() }),
+      );
+    });
+  },
+);
