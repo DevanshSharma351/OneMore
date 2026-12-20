@@ -1,0 +1,32 @@
+{
+  "name": "onemore",
+  "private": true,
+  "type": "module",
+  "workspaces": [
+    "packages/*",
+    "apps/*"
+  ],
+  "engines": {
+    "node": ">=22.18.0",
+    "npm": ">=10"
+  },
+  "scripts": {
+    "build": "forge build --root contracts --skip test && node scripts/deploy/abi.ts",
+    "abi:check": "forge build --root contracts --skip test && node scripts/deploy/abi.ts --check",
+    "typecheck": "tsc --noEmit",
+    "format": "forge fmt --root contracts && prettier --write packages/matcher packages/shared/src scripts/deploy scripts/round scripts/test",
+    "format:check": "forge fmt --root contracts --check && prettier --check packages/matcher packages/shared/src scripts/deploy scripts/round scripts/test",
+    "test": "npm run abi:check && npm run typecheck && npm run test:protocol",
+    "check": "npm run format:check && npm test",
+    "test:protocol": "node --test scripts/test/protocol.test.ts"
+  },
+  "dependencies": {
+    "@openzeppelin/contracts": "5.6.1",
+    "viem": "2.58.14"
+  },
+  "devDependencies": {
+    "@types/node": "24.19.5",
+    "prettier": "3.10.3",
+    "typescript": "7.1.2"
+  }
+}

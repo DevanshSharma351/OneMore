@@ -1,0 +1,6 @@
+{
+  "name": "@onemore/matcher",
+  "private": true,
+  "type": "module",
+  "exports": "./src/index.ts"
+}

@@ -1,0 +1,109 @@
+{
+  "schemaVersion": 1,
+  "testOnly": true,
+  "asOf": "1800000000",
+  "domain": {
+    "name": "OneMore",
+    "version": "1",
+    "chainId": 31337,
+    "verifyingContract": "0x0000000000000000000000000000000000000001"
+  },
+  "idsByRank": [
+    "0xcebbf14c42a0396405d73a6253a06877fcc6858835a3abe717db2ec29c6ee991",
+    "0x40c7928478d890e54a99dc37a3828d893e5548fa32ed5ff2feb9e5900576fbf5",
+    "0x694c02b447db7f4b6ab64c6e21308c3b9dfc1442f8e0fe5bd0698cf1746103e6",
+    "0xb49f0e43ed4bb456ec4b1d06ffde1d65270e7221875ea3646205a3c4c7567b3c",
+    "0x362249164b517b924d290cf1a80c80136bdc96a2f1508c9af290b7fc7d760875"
+  ],
+  "policy": {
+    "roundId": "0x38adf90ea2a21f26f0b66a8d0237d113db107977ace15a3f56f2a5353e0735a4",
+    "issuer": "0xC6afA814052A565b7bd9AB259d8467c1A2f01164",
+    "sponsorA": "0x43cfCBF57466b14c4f101e62Db318F503C18d52F",
+    "sponsorB": "0x7b60d6484b72ba5217B9eF67b6286dEC37743CB5",
+    "priorityHash": "0xa4f7391e6bcd84dc9bb898eee79ff7a429c4f0ea3409f8c00cfeb335c7c39a4c",
+    "fundRulesHash": "0xffbacc3f95afb05db83f84b568a20600bc3eb57454b57f4ae309f1477fdb0bce",
+    "benefitInr": 25000,
+    "allowSourceChanges": true,
+    "registrationDeadline": "1800003600",
+    "withdrawalDeadline": "1800086400"
+  },
+  "approvalA": "0xc2ed7808d8a9ecd833215e2e33d4b71eba2164229779e88a7d5a8922f9dd8ec47beb620f4e963ca4883431bac96db09d099277841ec8a5847628cc87285dea161c",
+  "approvalB": "0xcac540c07fcfc11cce63721e2e4bfcdae975283778b41c3d6a2d26c0205017d75a07dd3a57bc2eb1bfae9e09f7bb2d68e3750a25e66b29ab1f491caaac6084531c",
+  "registration": {
+    "credential": {
+      "roundId": "0x38adf90ea2a21f26f0b66a8d0237d113db107977ace15a3f56f2a5353e0735a4",
+      "policyHash": "0x3531005319c9dbd86452fcb4beec9304b78f80302bae39da6882ec539295df88",
+      "applicationId": "0xb49f0e43ed4bb456ec4b1d06ffde1d65270e7221875ea3646205a3c4c7567b3c",
+      "holder": "0xf1905e8138Fa50Ee3465EbBA891cDC0028EBAd57",
+      "rank": 4,
+      "expiresAt": "1800086400",
+      "commitments": [
+        "0xdae52ac73d5b6368267ccc48a9ec3a4f92607a4a955744e88d8e1806beb6a576",
+        "0xc2daa6f5b882be042f7c5e9062578a75c7973a86283a00216ed0cb9dd44e4182",
+        "0xa86ce2b64febf9453a10308721608d677a41f28b35a5a86fdc1195c7c7822bc1",
+        "0xda649e38a3b3106999368d45e4ddec0a5c11145125bf40fed149940d69b552e7"
+      ]
+    },
+    "issuerSignature": "0xbffc039ad879c20f6493700350fdf8b40b2db2e074aa9d4ad4511271cb017f6c48e929adec4ecc1e7ac3db4b94fe2ec1b422846d73e38907f7b21e76fd4431c81c",
+    "publicMask": 9,
+    "consent": "0x37520a2c98573c88f822fc4e02b55f4a7ba8efcafad2b0594cb95e381e883f73734dc2d01801ddf45d19578b286f5c3e456d99048b1d4893094609e55cdc80ef1c",
+    "openings": [
+      {
+        "fund": 0,
+        "eligible": true,
+        "salt": "0xe18a1a531097c93519277d0371f3e3591f9397efb33df19360f216e6972c9211"
+      },
+      {
+        "fund": 3,
+        "eligible": false,
+        "salt": "0xaa91131cf583147ed2dbdaa63e31e60c7187a4ecb8db112609ba9a62e6ad7d34"
+      }
+    ]
+  },
+  "fact": {
+    "credential": {
+      "roundId": "0x38adf90ea2a21f26f0b66a8d0237d113db107977ace15a3f56f2a5353e0735a4",
+      "policyHash": "0x3531005319c9dbd86452fcb4beec9304b78f80302bae39da6882ec539295df88",
+      "applicationId": "0xb49f0e43ed4bb456ec4b1d06ffde1d65270e7221875ea3646205a3c4c7567b3c",
+      "holder": "0xf1905e8138Fa50Ee3465EbBA891cDC0028EBAd57",
+      "rank": 4,
+      "expiresAt": "1800086400",
+      "commitments": [
+        "0xdae52ac73d5b6368267ccc48a9ec3a4f92607a4a955744e88d8e1806beb6a576",
+        "0xc2daa6f5b882be042f7c5e9062578a75c7973a86283a00216ed0cb9dd44e4182",
+        "0xa86ce2b64febf9453a10308721608d677a41f28b35a5a86fdc1195c7c7822bc1",
+        "0xda649e38a3b3106999368d45e4ddec0a5c11145125bf40fed149940d69b552e7"
+      ]
+    },
+    "issuerSignature": "0xbffc039ad879c20f6493700350fdf8b40b2db2e074aa9d4ad4511271cb017f6c48e929adec4ecc1e7ac3db4b94fe2ec1b422846d73e38907f7b21e76fd4431c81c",
+    "opening": {
+      "fund": 0,
+      "eligible": true,
+      "salt": "0xe18a1a531097c93519277d0371f3e3591f9397efb33df19360f216e6972c9211"
+    },
+    "request": {
+      "audience": "https://verifier.example",
+      "challenge": "0xb340e53c8fa599cde72cd006ee516ee5a3d4cec8df42f2f9de5eb846a6525b3f",
+      "expiresAt": "1800000300"
+    },
+    "holderSignature": "0x7b53f05b7728fbf8b70f5c5c9bc681d36cf53da610c78b8f443f1448a232779d50b68669f8b4609f80911ede1be88358941ca4de788935d42fc08732fab828bd1c"
+  },
+  "expected": {
+    "issuer": "0xC6afA814052A565b7bd9AB259d8467c1A2f01164",
+    "policyHash": "0x3531005319c9dbd86452fcb4beec9304b78f80302bae39da6882ec539295df88",
+    "credentialDigest": "0x90e107895ccfaf54dc793db4993957dd4cf42fcc71b14ce4788ac3af85a71623",
+    "consentDigest": "0xcbb431a7d0a35d4f7a478e3cb8663dc47873b11d07dae01a1b2d6c9274cbb549",
+    "presentationDigest": "0x6d07960fb2d7e5055f5fea2bbbd869fc7ade573c33f248257267b8289d49ef73",
+    "answerCommitment": "0xdae52ac73d5b6368267ccc48a9ec3a4f92607a4a955744e88d8e1806beb6a576",
+    "waitlisted": {
+      "included": true,
+      "rank": 4,
+      "openingStatus": 2,
+      "openingFund": 255,
+      "currentStatus": 2,
+      "currentFund": 255,
+      "reason": 1,
+      "phase": 2
+    }
+  }
+}

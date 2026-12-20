@@ -1,0 +1,9 @@
+{
+  "name": "@onemore/shared",
+  "private": true,
+  "type": "module",
+  "exports": {
+    "./abi": "./src/generated/oneMore.ts",
+    "./protocol": "./src/protocol.ts"
+  }
+}

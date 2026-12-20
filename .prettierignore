@@ -1,0 +1,3 @@
+packages/shared/src/generated/
+packages/shared/deployments/
+package-lock.json
