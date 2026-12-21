@@ -17,6 +17,8 @@ npm run preview:base
 
 Open the printed URL. Choose Isha’s or Zoya’s round to check Kabir’s receipt. For a phone on the same trusted Wi-Fi use `npm run preview:base -- --phone`. The browser reads the public chain directly. See [deployment evidence](docs/DEPLOYMENT.md) for the manifests, opening transactions and reproducible checks.
 
+With Foundry installed, run `npm run replay:base` to test all four withdrawals and the no-exit deadline against a local copy of the public rounds. It needs no signing keys or test ETH. The public records stay unchanged.
+
 ## Run the decision engine
 
 Use Node 24, npm 10 or later and [Foundry](https://getfoundry.sh/). The tested Foundry release is 1.7.1. The first Solidity build fetches the pinned 0.8.39 compiler.

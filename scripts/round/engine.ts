@@ -1,6 +1,4 @@
 import {
-  BaseError,
-  ContractFunctionRevertedError,
   encodeFunctionData,
   hashTypedData,
   type Hex,
@@ -8,6 +6,7 @@ import {
   type TransactionReceipt,
 } from 'viem';
 import { oneMoreAbi } from '@onemore/shared/abi';
+import { eventWindow, isUnknownRound, logRanges } from '@onemore/shared/reader';
 import {
   credentialMessage,
   domain,
@@ -35,11 +34,17 @@ export function readReceipt(net: Network, deployment: Deployment, ref: ReceiptRe
   });
 }
 
-export function readRound(net: Network, deployment: Deployment, roundId: Hex) {
+export function readRound(
+  net: Network,
+  deployment: Deployment,
+  roundId: Hex,
+  blockNumber?: bigint,
+) {
   return net.client.readContract({
     ...contract(deployment),
     functionName: 'getRound',
     args: [roundId],
+    ...(blockNumber !== undefined ? { blockNumber } : {}),
   });
 }
 
@@ -47,54 +52,74 @@ async function existingRound(
   net: Network,
   deployment: Deployment,
   roundId: Hex,
+  blockNumber?: bigint,
 ): Promise<RoundInfo | undefined> {
   try {
-    return await readRound(net, deployment, roundId);
+    return await readRound(net, deployment, roundId, blockNumber);
   } catch (error) {
     // Catch only the explicit custom error. RPC failure must never trigger a write.
-    if (error instanceof BaseError) {
-      const cause = error.walk((e) => e instanceof ContractFunctionRevertedError);
-      if (
-        cause instanceof ContractFunctionRevertedError &&
-        cause.data?.errorName === 'UnknownRound'
-      )
-        return;
-    }
+    if (isUnknownRound(error)) return;
     throw error;
   }
 }
 
-async function creationLog(
+async function openingLog(net: Network, deployment: Deployment, roundId: Hex) {
+  const end = await net.client.getBlockNumber();
+  const window = await eventWindow(
+    BigInt(deployment.deploymentBlock),
+    end,
+    async (block) =>
+      ((await existingRound(net, deployment, roundId, block))?.phase ?? 0) >= Phase.Open,
+  );
+  const logs = await net.client.getContractEvents({
+    ...contract(deployment),
+    ...window,
+    eventName: 'OffersOpened',
+    args: { roundId },
+    strict: true,
+  });
+  if (logs.length !== 1) throw new Error('Confirmed opening history is unavailable.');
+  return logs[0]!;
+}
+
+export async function registrationLogs(
   net: Network,
   deployment: Deployment,
   roundId: Hex,
-  eventName: 'OffersOpened' | 'Registered',
-  applicationId?: Hex,
+  count: number,
+  through: bigint,
 ) {
   const first = BigInt(deployment.deploymentBlock);
-  let end = await net.client.getBlockNumber();
-  while (end >= first) {
-    const start = end - 1999n > first ? end - 1999n : first;
-    const range = {
+  const query = (range: { fromBlock: bigint; toBlock: bigint }) =>
+    net.client.getContractEvents({
       ...contract(deployment),
-      fromBlock: start,
-      toBlock: end,
+      ...range,
+      eventName: 'Registered',
+      args: { roundId },
       strict: true,
-    } as const;
-    if (eventName === 'OffersOpened') {
-      const logs = await net.client.getContractEvents({ ...range, eventName, args: { roundId } });
-      if (logs[0]) return { hash: logs[0].transactionHash };
-    } else if (applicationId) {
-      const logs = await net.client.getContractEvents({
-        ...range,
-        eventName,
-        args: { roundId, applicationId },
-      });
-      if (logs[0]) return { hash: logs[0].transactionHash, digest: logs[0].args.credentialDigest };
+    });
+  const logs: Awaited<ReturnType<typeof query>> = [];
+  let end = through;
+  while (logs.length < count && end >= first) {
+    const [recent] = logRanges(first, end);
+    let window = recent!;
+    let page = await query(window);
+    if (!page.length && window.fromBlock > first) {
+      const remaining = count - logs.length;
+      window = await eventWindow(
+        first,
+        window.fromBlock - 1n,
+        async (block) =>
+          ((await existingRound(net, deployment, roundId, block))?.registered ?? 0) >= remaining,
+      );
+      page = await query(window);
     }
-    end = start - 1n;
+    if (!page.length) break;
+    logs.push(...page);
+    end = window.fromBlock - 1n;
   }
-  throw new Error('Confirmed round history is unavailable.');
+  if (logs.length !== count) throw new Error('Confirmed registration history is unavailable.');
+  return logs.sort((a, b) => a.args.rank - b.args.rank);
 }
 
 export type Confirmed = (step: string, receipt: TransactionReceipt) => void;
@@ -150,6 +175,30 @@ export async function submitRound(
     confirmed(step, receipt);
     return receipt.transactionHash;
   }
+  const openedEvent = opened ? await openingLog(net, deployment, roundId) : undefined;
+  const registered = new Set<number>();
+  if (previous?.registered) {
+    const logs = await registrationLogs(
+      net,
+      deployment,
+      roundId,
+      previous.registered,
+      openedEvent?.blockNumber ?? (await net.client.getBlockNumber()),
+    );
+    // Check the entire existing roster before resuming the first missing registration.
+    for (const { args } of logs) {
+      const reg = registrations[args.rank - 1];
+      if (
+        !reg ||
+        registered.has(args.rank) ||
+        args.applicationId !== reg.credential.applicationId ||
+        args.credentialDigest !== hashTypedData(credentialMessage(d, reg.credential)) ||
+        (args.yesMask | args.noMask) !== reg.publicMask
+      )
+        throw new Error('Already recorded registration differs from input.');
+      registered.add(args.rank);
+    }
+  }
   if (!previous)
     await write(
       'createRound',
@@ -161,30 +210,7 @@ export async function submitRound(
     );
   for (const reg of registrations) {
     const { credential: c, issuerSignature, publicMask, consent, openings } = reg;
-    if (previous?.registered) {
-      const receipt = await readReceipt(net, deployment, c);
-      if (receipt.included) {
-        const registered = await creationLog(
-          net,
-          deployment,
-          roundId,
-          'Registered',
-          c.applicationId,
-        );
-        const [yes, no] = await net.client.readContract({
-          ...target,
-          functionName: 'getEvidence',
-          args: [roundId, c.rank],
-        });
-        if (
-          registered.digest !== hashTypedData(credentialMessage(d, c)) ||
-          (yes | no) !== publicMask ||
-          receipt.rank !== c.rank
-        )
-          throw new Error('Already recorded registration differs from input.');
-        continue;
-      }
-    }
+    if (registered.has(c.rank)) continue;
     await write(
       'register ' + c.rank,
       encodeFunctionData({
@@ -200,16 +226,16 @@ export async function submitRound(
       encodeFunctionData({ abi: oneMoreAbi, functionName: 'freeze', args: [roundId] }),
     );
   }
-  const openingTx = opened
-    ? (await creationLog(net, deployment, roundId, 'OffersOpened')).hash
-    : await write(
-        'openOffers',
-        encodeFunctionData({
-          abi: oneMoreAbi,
-          functionName: 'openOffers',
-          args: [roundId, plan.initial, plan.alternatives],
-        }),
-      );
+  const openingTx =
+    openedEvent?.transactionHash ??
+    (await write(
+      'openOffers',
+      encodeFunctionData({
+        abi: oneMoreAbi,
+        functionName: 'openOffers',
+        args: [roundId, plan.initial, plan.alternatives],
+      }),
+    ));
 
   const info = await readRound(net, deployment, roundId);
   if (info.phase < Phase.Open || info.registered !== 5 || info.policyHash !== policyHash) {

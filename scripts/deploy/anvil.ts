@@ -3,7 +3,7 @@ import { once } from 'node:events';
 import { createServer } from 'node:net';
 import { setTimeout as delay } from 'node:timers/promises';
 import { createTestClient, http, parseEther, type Address } from 'viem';
-import { foundry } from 'viem/chains';
+import { baseSepolia, foundry } from 'viem/chains';
 import { network } from './network.ts';
 
 async function freePort(port: number) {
@@ -17,7 +17,7 @@ async function freePort(port: number) {
   return address.port;
 }
 
-export async function startAnvil(port = 0) {
+export async function startAnvil(port = 0, baseForkBlock?: bigint) {
   const chosen = await freePort(port);
   const rpc = 'http://127.0.0.1:' + chosen;
   const child = spawn(
@@ -35,6 +35,15 @@ export async function startAnvil(port = 0) {
       '12',
       '--accounts',
       '0',
+      ...(baseForkBlock === undefined
+        ? []
+        : [
+            '--fork-url',
+            baseSepolia.rpcUrls.default.http[0],
+            '--fork-block-number',
+            baseForkBlock.toString(),
+            '--no-storage-caching',
+          ]),
       '--quiet',
     ],
     { stdio: 'ignore' },
@@ -63,7 +72,8 @@ export async function startAnvil(port = 0) {
     }
   }
   try {
-    for (let i = 0; i < 100; i++) {
+    const attempts = baseForkBlock === undefined ? 100 : 400;
+    for (let i = 0; i < attempts; i++) {
       await delay(50);
       if (failure || child.exitCode !== null)
         throw new Error('Anvil failed to start. Check Foundry and the port.');

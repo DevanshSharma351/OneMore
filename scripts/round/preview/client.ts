@@ -1,4 +1,8 @@
-import { createReceiptReader, parseReceiptLink } from '@onemore/shared/reader';
+import {
+  createReceiptHistoryReader,
+  createReceiptReader,
+  parseReceiptLink,
+} from '@onemore/shared/reader';
 import {
   FUNDS,
   Phase,
@@ -6,6 +10,7 @@ import {
   Status,
   type Deployment,
   type Receipt,
+  type ReceiptRef,
 } from '@onemore/shared/protocol';
 
 declare const __DEPLOYMENT__: Deployment;
@@ -22,12 +27,60 @@ const readReceipt = createReceiptReader(
   __PUBLIC_RPC__ ?? new URL('/rpc', location.origin).href,
   { local },
 );
+const readHistory = __PUBLIC_RPC__
+  ? createReceiptHistoryReader(deployment, __PUBLIC_RPC__)
+  : undefined;
 
 function text(tag: string, content: string, style = '') {
   const el = document.createElement(tag);
   el.className = style;
   el.textContent = content;
   return el;
+}
+
+function explorerLink(path: string, label: string) {
+  const link = document.createElement('a');
+  link.href = 'https://sepolia.basescan.org/' + path;
+  link.textContent = label + ' ↗';
+  link.rel = 'noopener noreferrer';
+  link.target = '_blank';
+  return link;
+}
+
+// Keep the first read fast. Only request history when someone opens the details.
+function prepareHistory(ref: ReceiptRef) {
+  if (!readHistory) return;
+  const list = text('dd', '', 'changes');
+  list.setAttribute('aria-live', 'polite');
+  refs.append(text('dt', 'Confirmed history'), list);
+  details.ontoggle = async () => {
+    if (!details.open || details.hidden) return;
+    details.ontoggle = null;
+    list.textContent = 'Checking transactions…';
+    try {
+      const { receipt, changes } = await readHistory(ref);
+      if (!list.isConnected) return;
+      render(receipt);
+      list.replaceChildren();
+      for (const change of changes) {
+        const label =
+          change.phase === Phase.Registering
+            ? 'Registration'
+            : change.phase === Phase.Open
+              ? 'Opening'
+              : 'Final';
+        list.append(
+          explorerLink(
+            'tx/' + change.transactionHash,
+            label + ' · ' + status(change.status, change.fund),
+          ),
+        );
+      }
+      if (!changes.length) list.textContent = 'No transactions for this application.';
+    } catch {
+      list.textContent = 'History unavailable. Select Check again to retry.';
+    }
+  };
 }
 
 function status(code: number, fund: number): string {
@@ -102,6 +155,8 @@ async function refresh() {
   retry.disabled = true;
   retry.textContent = 'Checking…';
   details.hidden = true;
+  details.ontoggle = null;
+  details.open = false;
   refs.replaceChildren();
   result.replaceChildren(
     text('p', 'Application receipt', 'eyebrow'),
@@ -111,6 +166,7 @@ async function refresh() {
     const ref = parseReceiptLink(new URL(location.href));
     const receipt = await readReceipt(ref);
     render(receipt);
+    prepareHistory(ref);
     for (const [label, value] of [
       ['Round', ref.roundId],
       ['Application', ref.applicationId],
@@ -119,13 +175,10 @@ async function refresh() {
       refs.append(text('dt', label), text('dd', value));
     }
     if (!local) {
-      const link = document.createElement('a');
-      link.href = 'https://sepolia.basescan.org/address/' + deployment.contractAddress;
-      link.textContent = 'View contract on BaseScan ↗';
-      link.rel = 'noopener noreferrer';
-      link.target = '_blank';
       const explorer = document.createElement('dd');
-      explorer.append(link);
+      explorer.append(
+        explorerLink('address/' + deployment.contractAddress, 'View contract on BaseScan'),
+      );
       refs.append(text('dt', 'Explorer'), explorer);
     }
     details.hidden = false;

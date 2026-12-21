@@ -88,11 +88,17 @@ A supplies a `RoundManifest` with `schemaVersion`, `chainId`, `contractAddress`,
 ```ts
 import deployment from '@onemore/shared/base-sepolia.json' with { type: 'json' }
 import type { Deployment } from '@onemore/shared/protocol'
-import { createReceiptReader, parseReceiptLink } from '@onemore/shared/reader'
+import { createReceiptReader, createReceiptHistoryReader, parseReceiptLink } from '@onemore/shared/reader'
 
 // Only the trusted, bundled deployment is a build input. The link supplies two IDs.
-const readReceipt = createReceiptReader(deployment as Deployment, 'https://sepolia.base.org')
-const receipt = await readReceipt(parseReceiptLink(new URL(location.href)))
+const rpc = 'https://sepolia.base.org'
+const ref = parseReceiptLink(new URL(location.href))
+const readReceipt = createReceiptReader(deployment as Deployment, rpc)
+const receipt = await readReceipt(ref)
+
+// Fetch separately when the user requests history.
+const readHistory = createReceiptHistoryReader(deployment as Deployment, rpc)
+const { changes, blockNumber } = await readHistory(ref)
 ```
 
 | Field | Meaning |
@@ -106,6 +112,8 @@ const receipt = await readReceipt(parseReceiptLink(new URL(location.href)))
 For Anvil development only, pass `{ local: true }` as the third argument and use the current 31337 manifest. The helper checks chain ID, deployment block and runtime code hash and reads the receipt at the same block as the code. Catch errors from link parsing and all reads.
 
 - Read without a wallet. RPC failure, unknown round, mismatched deployment or invalid identifiers must show **Unable to verify** with retry. An unknown application on a known round has its own honest “No record” state. Never substitute the example.
-- Query `ReceiptUpdated` by both indexed IDs from `BigInt(manifest.deploymentBlock)`. Order by block and log index. Show confirmed transaction links from the pinned explorer. `getRound` supplies phase, current exit rank and deadlines. `getDecision(roundId, exitRank)` returns the approved list. Use exit 0 for the opening. `getEvidence(roundId, rank)` returns the yes and no masks.
+- The history reader queries `ReceiptUpdated` by both IDs and returns registration, opening and finalization in order as they become available. Each change includes `transactionHash`, `blockNumber`, `phase`, `status`, `fund` and `reason`. The response also contains the receipt at the pinned head block. Link transactions to the pinned explorer. Report unavailable history separately and offer retry. Do not infer a missing event from an RPC error.
+- The default public RPC limited log queries to 200 blocks during our tests. The helper searches historical state for transitions and then reads at most 200 blocks per query. Custom queries can use `logRanges(firstBlock, lastBlock)` for inclusive windows, newest first. Start with `BigInt(manifest.deploymentBlock)` and pin the head before scanning.
+- `getRound` supplies phase, current exit rank and deadlines. `getDecision(roundId, exitRank)` returns the approved list. Use exit 0 for the opening. `getEvidence(roundId, rank)` returns the yes and no masks.
 - Only a current opening recipient can call `withdraw(roundId)` before the deadline. Check network, simulate, request the holder's confirmation, wait for a successful receipt and refresh the original reference. One exit automatically activates the matching list. At the deadline anyone may call `finalize(roundId)` to retain the opening if nobody left.
 - Kabir begins waitlisted with shortage mask 15. Ranks 1–4 cannot use First-year, leaving at most three sources for four people. In a fresh Isha round he moves to General (reason 3). In a fresh Zoya round he stays waitlisted (reason 1). The original receipt remains readable in both cases.

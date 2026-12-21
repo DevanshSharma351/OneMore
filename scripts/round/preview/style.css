@@ -225,6 +225,16 @@ summary {
   text-decoration: underline;
   text-underline-offset: 3px;
 }
+#refs .changes a {
+  display: flex;
+  align-items: center;
+  min-height: 44px;
+  font:
+    600 15px/1.4 -apple-system,
+    BlinkMacSystemFont,
+    'Segoe UI',
+    sans-serif;
+}
 #refs dd {
   overflow-wrap: anywhere;
   color: var(--ink);

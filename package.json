@@ -29,6 +29,7 @@
     "build:quiet": "forge build --root contracts --skip test --quiet && node scripts/deploy/abi.ts --check",
     "deploy:base": "npm run build:quiet && node scripts/deploy/deploy.ts",
     "verify:base": "npm run build:quiet && node scripts/deploy/verify.ts",
+    "replay:base": "node scripts/test/replay.ts",
     "round": "node scripts/round/cli.ts",
     "schema:check": "node scripts/deploy/schema.ts --check",
     "test:exhaustive": "node scripts/test/exhaustive.ts"

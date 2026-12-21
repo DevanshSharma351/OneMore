@@ -2,6 +2,7 @@ import { strict as assert } from 'node:assert';
 import { test } from 'node:test';
 import { isAddressEqual } from 'viem';
 import { oneMoreAbi } from '@onemore/shared/abi';
+import { createReceiptHistoryReader } from '@onemore/shared/reader';
 import {
   NO_FUND,
   Phase,
@@ -15,15 +16,7 @@ import { deploy, network, verifyBuild, verifyDeployment } from '../deploy/networ
 import { finalize, readReceipt, readRound, submitRound, withdraw } from '../round/engine.ts';
 import { randomId, syntheticAccount, syntheticInput } from '../round/synthetic.ts';
 import { verifyRound } from '../round/verify.ts';
-
-const opening = [0, 1, 2, 255, 3];
-const expected = new Map([
-  [1, [255, 1, 2, 0, 3]],
-  [2, [1, 255, 2, 0, 3]],
-  [3, [1, 2, 255, 0, 3]],
-  [5, [0, 1, 2, 255, 255]],
-  [0, opening],
-]);
+import { expected, opening } from './expected.ts';
 
 test(
   'real Anvil deployment, every exit, deadline, history, and recovery',
@@ -35,6 +28,7 @@ test(
     const owner = syntheticAccount();
     await anvil.fund(owner.address);
     const { deployment, gasUsed } = await deploy(net, owner);
+    const history = createReceiptHistoryReader(deployment, anvil.rpc, { local: true });
     const target = { address: deployment.contractAddress, abi: oneMoreAbi };
     assert(gasUsed > 0n);
     t.diagnostic('Deployment gas ' + gasUsed);
@@ -73,6 +67,13 @@ test(
         const proof = await verifyRound(net, deployment, manifest);
         assert.deepEqual(proof.receipt, before);
         assert.equal(proof.alternatives, 4);
+        const openHistory = await history(ref);
+        assert.deepEqual(openHistory.receipt, before);
+        assert.deepEqual(
+          openHistory.changes.map((c) => c.phase),
+          [Phase.Registering, Phase.Open],
+        );
+        assert.equal(openHistory.changes[1]?.transactionHash, manifest.openingTx);
         assert.deepEqual(before, {
           included: true,
           rank: 4,
@@ -85,6 +86,8 @@ test(
         });
         const unknown = await readReceipt(net, deployment, { ...ref, applicationId: randomId() });
         assert(!unknown.included && unknown.rank === 0 && unknown.currentFund === NO_FUND);
+        assert.deepEqual((await history({ ...ref, applicationId: randomId() })).changes, []);
+        await assert.rejects(history({ ...ref, roundId: randomId() }), /UnknownRound/);
         await assert.rejects(readReceipt(net, deployment, { ...ref, roundId: randomId() }));
         const outsider = syntheticAccount();
         for (const account of [outsider, holders[3]!]) {
@@ -120,6 +123,10 @@ test(
         const audited = await verifyRound(net, deployment, manifest);
         assert.deepEqual(audited.info, info);
         assert.equal(audited.receipt.currentFund, funds[3]);
+        const finalHistory = await history(ref);
+        assert.deepEqual(finalHistory.receipt, audited.receipt);
+        assert.deepEqual(finalHistory.changes.slice(0, 2), openHistory.changes);
+        assert.equal(finalHistory.changes[2]?.transactionHash, tx.transactionHash);
         assert.equal(info.exitRank, exitRank);
         assert.equal(info.phase, Phase.Final);
         for (const [i, r] of input.registrations.entries()) {
@@ -184,6 +191,13 @@ test(
         );
         const partial = await readRound(net, deployment, input.policy.roundId);
         assert.equal(partial.registered, 2);
+        const early = await history(input.registrations[1].credential);
+        assert.deepEqual(
+          early.changes.map((c) => c.phase),
+          [Phase.Registering],
+        );
+        // Exercise registration recovery beyond the public provider's 200-block log limit.
+        await anvil.control.mine({ blocks: 401 });
         const first = await submitRound(net, deployment, owner, input, (step) =>
           progress.push(step),
         );
@@ -197,6 +211,13 @@ test(
           'freeze',
           'openOffers',
         ]);
+        await anvil.control.mine({ blocks: 401 });
+        const recoveredHistory = await history(input.registrations[1].credential);
+        assert.equal(
+          recoveredHistory.changes[0]?.transactionHash,
+          early.changes[0]?.transactionHash,
+        );
+        assert.equal(recoveredHistory.changes[1]?.transactionHash, first.openingTx);
         const second = await submitRound(net, deployment, owner, input, () =>
           assert.fail('must not write'),
         );

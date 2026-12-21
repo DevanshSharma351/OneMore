@@ -2,10 +2,58 @@ import { strict as assert } from 'node:assert';
 import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
 import { zeroHash } from 'viem';
-import { createReceiptReader, receiptLink, parseReceiptLink } from '@onemore/shared/reader';
+import {
+  createReceiptReader,
+  eventWindow,
+  logRanges,
+  receiptLink,
+  parseReceiptLink,
+} from '@onemore/shared/reader';
 import { sameDeployment } from '../deploy/network.ts';
 import { deploymentSchema, manifestSchema } from '../round/input.ts';
 import { randomId, syntheticAccount } from '../round/synthetic.ts';
+
+test('history scans cover the requested blocks once, within the public RPC limit', () => {
+  assert.deepEqual(
+    [...logRanges(20n, 420n)],
+    [
+      { fromBlock: 221n, toBlock: 420n },
+      { fromBlock: 21n, toBlock: 220n },
+      { fromBlock: 20n, toBlock: 20n },
+    ],
+  );
+  assert.deepEqual([...logRanges(0n, 199n)], [{ fromBlock: 0n, toBlock: 199n }]);
+  assert.throws(() => [...logRanges(10n, 9n)]);
+  assert.throws(() => [...logRanges(-1n, 0n)]);
+});
+
+test('a known state transition can be found across millions of blocks without a linear scan', async () => {
+  const first = 74_541_560n,
+    last = first + 8_000_000n;
+  for (const trigger of [
+    first,
+    first + 1n,
+    first + 199n,
+    first + 200n,
+    last / 2n + first / 2n,
+    last,
+  ]) {
+    let reads = 0;
+    const range = await eventWindow(first, last, async (height) => {
+      ++reads;
+      return height >= trigger;
+    });
+    assert(range.fromBlock <= trigger && trigger <= range.toBlock);
+    assert(range.toBlock - range.fromBlock < 200n);
+    assert(reads <= 16);
+  }
+  await assert.rejects(
+    eventWindow(first, last, async () => {
+      throw new Error('RPC down');
+    }),
+    /RPC down/,
+  );
+});
 
 test('the shared public deployment and both distinct development samples agree', () => {
   const contract = new URL(import.meta.resolve('@onemore/shared/base-sepolia.json'));

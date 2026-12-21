@@ -3,7 +3,11 @@ import { test } from 'node:test';
 import { encodeFunctionData } from 'viem';
 import { oneMoreAbi } from '@onemore/shared/abi';
 import { BASE_SEPOLIA_CHAIN_ID, NO_FUND, Reason, Status } from '@onemore/shared/protocol';
-import { createReceiptReader, parseReceiptLink } from '@onemore/shared/reader';
+import {
+  createReceiptHistoryReader,
+  createReceiptReader,
+  parseReceiptLink,
+} from '@onemore/shared/reader';
 import { startAnvil } from '../deploy/anvil.ts';
 import { deploy, network } from '../deploy/network.ts';
 import { submitRound, withdraw } from '../round/engine.ts';
@@ -85,6 +89,7 @@ test(
     t.after(preview.close);
     const rpc = new URL('/rpc', preview.origin).href;
     const reader = createReceiptReader(deployment, rpc, { local: true });
+    const history = createReceiptHistoryReader(deployment, rpc, { local: true });
     const page = await fetch(preview.origin);
     const html = await page.text();
     assert.equal(page.status, 200);
@@ -120,6 +125,9 @@ test(
       assert.equal(after.reason, index === 0 ? Reason.Promoted : Reason.Shortage);
     }
     assert.equal((await reader({ ...refs[0]!, applicationId: randomId() })).included, false);
+    // This endpoint deliberately exposes current receipts but never eth_getLogs.
+    await assert.rejects(history(refs[0]!));
+    assert.equal((await reader(refs[0]!)).reason, Reason.Promoted);
     await assert.rejects(reader({ ...refs[0]!, roundId: randomId() }));
     await assert.rejects(
       createReceiptReader({ ...deployment, runtimeCodeHash: randomId() }, rpc, { local: true })(
