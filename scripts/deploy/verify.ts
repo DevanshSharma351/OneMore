@@ -1,11 +1,13 @@
-import { readFileSync, readdirSync } from 'node:fs';
+import { readdirSync } from 'node:fs';
 import { deploymentSchema, manifestSchema } from '../round/input.ts';
 import { verifyRound } from '../round/verify.ts';
-import { deploymentFile, records, run } from './commands.ts';
+import { deploymentTarget, readPublicRecord, run } from './commands.ts';
 import { publicTestnet, verifyBuild } from './network.ts';
 
 await run(async () => {
-  const deployment = deploymentSchema.parse(JSON.parse(readFileSync(deploymentFile, 'utf8')));
+  const { positional, deploymentFile, records } = deploymentTarget(process.argv.slice(2));
+  if (positional.length) throw new Error('Usage: npm run verify:base [-- --pitch]');
+  const deployment = deploymentSchema.parse(readPublicRecord(deploymentFile));
   const net = publicTestnet();
   const tx = await verifyBuild(net, deployment);
   console.log(
@@ -14,7 +16,7 @@ await run(async () => {
   );
   for (const name of readdirSync(records).sort()) {
     if (!name.endsWith('.json') || name === 'contract.json') continue;
-    const manifest = manifestSchema.parse(JSON.parse(readFileSync(new URL(name, records), 'utf8')));
+    const manifest = manifestSchema.parse(readPublicRecord(new URL(name, records)));
     const { blockNumber, receipt, info, alternatives } = await verifyRound(
       net,
       deployment,

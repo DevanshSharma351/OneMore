@@ -54,7 +54,29 @@ npm run deploy:base
 
 The command stores the submitted transaction hash privately before waiting for confirmation. It checks the creation transaction against the local build, the deployment receipt, code hash, rules and coordinator. It writes `packages/shared/deployments/84532/contract.json`. A retry verifies the existing deployment or recovers the saved transaction. Review any failed or pending hash on [BaseScan](https://sepolia.basescan.org/). Keep the same build and coordinator while recovering.
 
-### Publish one fresh round
+### Keep a future pitch deployment separate
+
+The default commands and the exported `@onemore/shared/base-sepolia.json` always refer to development. For a separate pitch deployment, append `--pitch` to every operator command. The network stays Base Sepolia. The same disposable coordinator can create a second contract. Deployment and publication consume test gas and create public records.
+
+```sh
+npm run deploy:base -- --pitch
+npm run verify:base -- --pitch
+```
+
+This uses `packages/shared/deployments/84532/pitch/` for public manifests and `.local/pitch.base-sepolia-deployment.tx` for deployment recovery. Review the new address with both developers. Configure both apps with that confirmed contract before collecting fresh signatures. Each signature is bound to its contract.
+
+For a pitch round named `live-isha`, place the team-signed input in `.local/pitch.live-isha.round.json`. Use the student app with the actual test holder wallets. For synthetic practice only, `npm run round -- prepare live-isha --pitch` generates fresh inputs and stores disposable accounts in `.local/pitch.live-isha.holders.json`. Choose just one source of input.
+
+```sh
+npm run round -- check live-isha --pitch
+npm run round -- publish live-isha --pitch
+npm run round -- read live-isha --pitch
+npm run verify:base -- --pitch
+```
+
+Use a separate label and fresh applications for Zoya. Check the assigned presentation time against both deadlines. Reserve those two rounds for the live session. The read-only preview and local replay stay pinned to development.
+
+### Publish one fresh development round
 
 Choose a unique lowercase label such as `rehearsal-isha`. The prepare command is a synthetic signing adapter for development. For teammate-supplied input, skip prepare and put the [signed RoundInput](PROTOCOL.md) in `.local/rehearsal-isha.round.json` with file mode 0600 and parent mode 0700.
 

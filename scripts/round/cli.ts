@@ -1,8 +1,8 @@
-import { existsSync, readFileSync, writeFileSync } from 'node:fs';
+import { existsSync, writeFileSync } from 'node:fs';
 import { isAddressEqual, type Hex } from 'viem';
 import { generatePrivateKey, privateKeyToAccount } from 'viem/accounts';
 import { Phase, type RoundManifest } from '@onemore/shared/protocol';
-import { deploymentFile, publicRecord, records, run } from '../deploy/commands.ts';
+import { deploymentTarget, publicRecord, readPublicRecord, run } from '../deploy/commands.ts';
 import {
   network,
   publicTestnet,
@@ -43,35 +43,42 @@ function storedHolder(file: URL, rank: number) {
 }
 
 await run(async () => {
-  const [command, label, arg, ...extra] = process.argv.slice(2);
+  const { positional, pitch, deploymentFile, records, privatePrefix } = deploymentTarget(
+    process.argv.slice(2),
+  );
+  const [command, label, arg, ...extra] = positional;
   if (
     !command ||
     !label ||
     !/^[a-z][a-z0-9-]{0,39}$/.test(label) ||
     label === 'contract' ||
+    (pitch && command === 'read-local') ||
     extra.length ||
     !['prepare', 'check', 'publish', 'read', 'read-local', 'withdraw', 'finalize'].includes(
       command,
     ) ||
-    (command !== 'withdraw' && arg !== undefined)
+    (command === 'withdraw' ? !arg || !/^[1-5]$/.test(arg) : arg !== undefined)
   ) {
     throw new Error(
-      'Usage: npm run round -- prepare|check|publish|read|read-local|withdraw|finalize <label> [recipient rank for withdraw]',
+      'Usage: npm run round -- prepare|check|publish|read|read-local|withdraw|finalize <label> [recipient rank for withdraw] [--pitch]',
     );
   }
   const local = command === 'read-local';
   const net = local ? network(31337, 'http://127.0.0.1:8545') : publicTestnet();
   const manifestFile = new URL(label + '.json', local ? new URL('../31337/', records) : records);
-  const inputFile = new URL(label + '.round.json', privateDirectory);
-  const holdersFile = new URL(label + '.holders.json', privateDirectory);
+  const inputFile = new URL(privatePrefix + label + '.round.json', privateDirectory);
+  const holdersFile = new URL(privatePrefix + label + '.holders.json', privateDirectory);
 
+  const readDeployment = () => deploymentSchema.parse(readPublicRecord(deploymentFile));
+  const readManifest = () => manifestSchema.parse(readPublicRecord(manifestFile));
   if (command === 'read' || local) {
-    const manifest = manifestSchema.parse(JSON.parse(readFileSync(manifestFile, 'utf8')));
+    const manifest = readManifest();
+    if (!local && !sameDeployment(manifest, readDeployment()))
+      throw new Error('Manifest is for a different contract.');
     await show(net, manifest);
     return;
   }
-
-  const deployment = deploymentSchema.parse(JSON.parse(readFileSync(deploymentFile, 'utf8')));
+  const deployment = readDeployment();
   await verifyDeployment(net, deployment);
   const now = (await net.client.getBlock()).timestamp;
   ensurePrivateDirectory();
@@ -106,8 +113,8 @@ await run(async () => {
       return;
     }
     if (existsSync(manifestFile)) {
-      const saved = manifestSchema.parse(JSON.parse(readFileSync(manifestFile, 'utf8')));
-      if (saved.roundId !== input.policy.roundId)
+      const saved = readManifest();
+      if (!sameDeployment(saved, deployment) || saved.roundId !== input.policy.roundId)
         throw new Error('Label already used by a different round.');
     }
     const manifest = await submitRound(net, deployment, coordinator(), input, (step, tx) => {
@@ -119,18 +126,19 @@ await run(async () => {
       );
     });
     publicRecord(manifestFile, manifestSchema.parse(manifest));
-    console.log('Published packages/shared/deployments/84532/' + label + '.json');
+    console.log(
+      'Published packages/shared/deployments/84532/' + (pitch ? 'pitch/' : '') + label + '.json',
+    );
     await show(net, manifest);
     return;
   }
 
-  const manifest = manifestSchema.parse(JSON.parse(readFileSync(manifestFile, 'utf8')));
+  const manifest = readManifest();
   if (!sameDeployment(manifest, deployment))
     throw new Error('Manifest is for a different contract.');
   const round = await readRound(net, manifest, manifest.roundId);
   if (round.phase !== Phase.Open) throw new Error('Round is not open.');
   if (command === 'withdraw') {
-    if (!arg || !/^[1-5]$/.test(arg)) throw new Error('Specify the original recipient rank.');
     const rank = Number(arg);
     const input = parseInput(readPrivateFile(inputFile));
     const holder = storedHolder(holdersFile, rank);

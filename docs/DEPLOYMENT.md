@@ -10,6 +10,8 @@ These records were published on 21 December 2026 for integration. All applicatio
 | Build | [Source at deployment](https://github.com/DevanshSharma351/OneMore/tree/67d0c1c0d406fc9d8984209cd1e6fd34b3bfb728/contracts/src) · Solidity 0.8.39 · Cancun · optimizer 200 |
 | Integration | [Contract manifest](../packages/shared/deployments/84532/contract.json) · [Generated ABI](../packages/shared/src/generated/oneMore.ts) · [Signing protocol](PROTOCOL.md) |
 
+If BaseScan asks for a browser check, Blockscout also indexes the [contract](https://base-sepolia.blockscout.com/address/0xCd83794f9d4B8a9Df746ad8dD68e240D7F6B6E7B), [deployment](https://base-sepolia.blockscout.com/tx/0xa26fad8d977b046a50eafaeda8143669d35d4666736de3c77b39e1ba7b543854), [Isha opening](https://base-sepolia.blockscout.com/tx/0x69022736717d36b8e7bb445f1b535dece4279b3bb587b8ed0661b64dde1097be) and [Zoya opening](https://base-sepolia.blockscout.com/tx/0x4e8675b79962ff7cb6bf4140f386430e444c073edca5a9191ed6e966ae61307c).
+
 ## Public samples
 
 | Round | Opening transaction | Setup gas · 8 transactions | Withdrawal deadline · UTC |

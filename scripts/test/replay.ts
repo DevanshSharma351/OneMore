@@ -1,11 +1,10 @@
 import { strict as assert } from 'node:assert';
-import { readFileSync } from 'node:fs';
 import { createWalletClient, decodeFunctionData, http, isAddressEqual, keccak256 } from 'viem';
 import { baseSepolia, foundry } from 'viem/chains';
 import { oneMoreAbi } from '@onemore/shared/abi';
 import { FUNDS, Phase, Status } from '@onemore/shared/protocol';
 import { startAnvil } from '../deploy/anvil.ts';
-import { deploymentFile, records, run } from '../deploy/commands.ts';
+import { deploymentFile, readPublicRecord, records, run } from '../deploy/commands.ts';
 import { network, sameDeployment, verifyDeployment } from '../deploy/network.ts';
 import { readReceipt, readRound, registrationLogs } from '../round/engine.ts';
 import { deploymentSchema, manifestSchema } from '../round/input.ts';
@@ -16,7 +15,7 @@ const base = network(baseSepolia.id, baseSepolia.rpcUrls.default.http[0]);
 // Use confirmed public registrations only. This test never opens a wallet file.
 async function registrationHistory(label: string) {
   const file = new URL(label + '.json', records);
-  const m = manifestSchema.parse(JSON.parse(readFileSync(file, 'utf8')));
+  const m = manifestSchema.parse(readPublicRecord(file));
   const tx = await base.client.getTransactionReceipt({ hash: m.openingTx });
   assert(tx.status === 'success' && tx.to && isAddressEqual(tx.to, m.contractAddress));
   const ranked = await registrationLogs(base, m, m.roundId, 5, tx.blockNumber);
@@ -37,7 +36,7 @@ async function registrationHistory(label: string) {
 }
 
 await run(async () => {
-  const deployment = deploymentSchema.parse(JSON.parse(readFileSync(deploymentFile, 'utf8')));
+  const deployment = deploymentSchema.parse(readPublicRecord(deploymentFile));
   await verifyDeployment(base, deployment);
   const isha = await registrationHistory('dev-isha');
   const zoya = await registrationHistory('dev-zoya');
