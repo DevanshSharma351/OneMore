@@ -3,6 +3,7 @@
   "private": true,
   "type": "module",
   "exports": {
+    "./base-sepolia.json": "./deployments/84532/contract.json",
     "./abi": "./src/generated/oneMore.ts",
     "./protocol": "./src/protocol.ts",
     "./reader": "./src/reader.ts"

@@ -1,8 +1,23 @@
 import { strict as assert } from 'node:assert';
+import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
 import { zeroHash } from 'viem';
 import { createReceiptReader, receiptLink, parseReceiptLink } from '@onemore/shared/reader';
+import { sameDeployment } from '../deploy/network.ts';
+import { deploymentSchema, manifestSchema } from '../round/input.ts';
 import { randomId, syntheticAccount } from '../round/synthetic.ts';
+
+test('the shared public deployment and both distinct development samples agree', () => {
+  const contract = new URL(import.meta.resolve('@onemore/shared/base-sepolia.json'));
+  const pinned = deploymentSchema.parse(JSON.parse(readFileSync(contract, 'utf8')));
+  assert.equal(pinned.chainId, 84532);
+  const samples = ['dev-isha', 'dev-zoya'].map((name) =>
+    manifestSchema.parse(JSON.parse(readFileSync(new URL(name + '.json', contract), 'utf8'))),
+  );
+  assert(samples.every((sample) => sameDeployment(pinned, sample)));
+  for (const key of ['roundId', 'sampleApplicationId', 'openingTx'] as const)
+    assert.equal(new Set(samples.map((sample) => sample[key])).size, 2);
+});
 
 const ref = { roundId: randomId(), applicationId: randomId() };
 test('receipt links contain only opaque IDs and the verifier path', () => {

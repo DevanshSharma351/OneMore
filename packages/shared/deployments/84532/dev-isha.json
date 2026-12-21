@@ -1,0 +1,12 @@
+{
+  "schemaVersion": 1,
+  "chainId": 84532,
+  "contractAddress": "0xCd83794f9d4B8a9Df746ad8dD68e240D7F6B6E7B",
+  "deploymentBlock": "74541560",
+  "deploymentTx": "0xa26fad8d977b046a50eafaeda8143669d35d4666736de3c77b39e1ba7b543854",
+  "runtimeCodeHash": "0x42d193017c65eac9c6b83b5ec4b6f9b62bca960a2d5ca6674885cc6c17821fe8",
+  "roundId": "0xec65dbfb2c1b6abfdd1d1b35bbaab915603eee76e2f56e03706e7d23637a5d3a",
+  "sampleApplicationId": "0x8c27e285871a77fa9a1786ac33231afa9d82a67be393254bf1cf6ef6945679eb",
+  "openingTx": "0x69022736717d36b8e7bb445f1b535dece4279b3bb587b8ed0661b64dde1097be",
+  "withdrawalDeadline": "1799039813"
+}

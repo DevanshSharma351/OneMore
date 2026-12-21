@@ -10,6 +10,7 @@
 | Runnable signing and encoding checks | [protocol.test.ts](../scripts/test/protocol.test.ts) |
 | JSON schemas for editor validation | [Local round input](../packages/shared/schema/round-input.schema.json) · [Public manifest](../packages/shared/schema/round-manifest.schema.json) |
 | Browser-safe receipt links and pinned reads | [`@onemore/shared/reader`](../packages/shared/src/reader.ts) |
+| Confirmed chain, contract and two live samples | [Base Sepolia development records](DEPLOYMENT.md) |
 | Contract interface | [IOneMore.sol](../contracts/src/IOneMore.sol) |
 
 ```sh
@@ -21,6 +22,8 @@ npm run test:protocol
 ```
 
 Use Node 24 and npm workspaces. No Foundry install, wallet, or live chain is required for that check. The example is an offline test vector at its fixed `asOf` time. Its domain address is a dummy signing input. Never send a transaction there. Import examples only in tests and explicit local development.
+
+Run `npm run preview:base` to compare your own receipt against both live development samples. For a wallet rehearsal, sign a fresh round with test accounts you control. The published sample holder keys stay private to their operator.
 
 ## Who builds what
 
@@ -83,10 +86,12 @@ Registration calldata and logs are public and permanent, including the holder's 
 A supplies a `RoundManifest` with `schemaVersion`, `chainId`, `contractAddress`, `deploymentBlock`, `deploymentTx`, `runtimeCodeHash`, `roundId`, `sampleApplicationId` (rank 4), `openingTx` and `withdrawalDeadline`. Verify chain ID at RPC and pin the address and code hash to the trusted deployment. The receipt QR contains only the verifier origin and path plus `?roundId=0x…&applicationId=0x…`. Never accept a chain, RPC URL or contract override from the QR.
 
 ```ts
+import deployment from '@onemore/shared/base-sepolia.json' with { type: 'json' }
+import type { Deployment } from '@onemore/shared/protocol'
 import { createReceiptReader, parseReceiptLink } from '@onemore/shared/reader'
 
-// Use a trusted Base Sepolia manifest and HTTPS RPC configured at build time.
-const readReceipt = createReceiptReader(manifest, rpcUrl)
+// Only the trusted, bundled deployment is a build input. The link supplies two IDs.
+const readReceipt = createReceiptReader(deployment as Deployment, 'https://sepolia.base.org')
 const receipt = await readReceipt(parseReceiptLink(new URL(location.href)))
 ```
 

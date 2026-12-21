@@ -6,6 +6,17 @@ This is a **ChainShift PS-04 prototype** with five fictional applicants and four
 
 **Developers** can start with the [shared signing and receipt protocol](docs/PROTOCOL.md), [signed Kabir example](packages/shared/examples/v1.json) and [operator guide](docs/OPERATIONS.md).
 
+## Check a live receipt
+
+The [development contract](https://sepolia.basescan.org/address/0xCd83794f9d4B8a9Df746ad8dD68e240D7F6B6E7B) is live on Base Sepolia. Use Node 24 to read the two public rounds without a wallet, private files or Foundry.
+
+```sh
+npm ci --ignore-scripts
+npm run preview:base
+```
+
+Open the printed URL. Choose Isha’s or Zoya’s round to check Kabir’s receipt. For a phone on the same trusted Wi-Fi use `npm run preview:base -- --phone`. The browser reads the public chain directly. See [deployment evidence](docs/DEPLOYMENT.md) for the manifests, opening transactions and reproducible checks.
+
 ## Run the decision engine
 
 Use Node 24, npm 10 or later and [Foundry](https://getfoundry.sh/). The tested Foundry release is 1.7.1. The first Solidity build fetches the pinned 0.8.39 compiler.
@@ -41,4 +52,4 @@ After Isha leaves, a vacancy-only refill leaves Hostel empty. Reassigning Arjun 
 - `npm run test:protocol` checks the shared example with viem alone. `npm run check` also checks formatting, the generated ABI, strict TypeScript, matcher tests, Foundry tests and real Anvil transactions.
 - Run `npm run test:exhaustive` to compare all 1,048,576 possible matrices and their one-exit lists against a second algorithm. A separate test checks all 512 possible completions of the nine hidden answers, across the opening and four exits. All 2,560 comparisons concern recipient membership. The onchain verifier checks eligibility, priority and continuity. The lowest fund-ID tie-break is a display choice made by the matcher.
 - [Test evidence and trust assumptions](docs/VERIFICATION.md) cover failures, gas, privacy and scope. Neither the reference CLI nor its fixtures are the end-user app. Developer B owns the two apps, issuer and wallet UX.
-- The target public network is [Base Sepolia](https://docs.base.org/get-started/connect-to-base), chain 84532. The offline vector and local Anvil manifests are development data. Use only a confirmed public manifest for a deployed verifier.
+- The public test network is [Base Sepolia](https://docs.base.org/get-started/connect-to-base), chain 84532. Pin the [confirmed development contract](packages/shared/deployments/84532/contract.json) for integration. Keep the offline vector and local Anvil manifests out of a deployed verifier.
