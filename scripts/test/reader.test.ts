@@ -56,6 +56,19 @@ test('a known state transition can be found across millions of blocks without a 
 });
 
 test('the shared public deployment and both distinct development samples agree', () => {
+  for (const schema of [
+    'deployment',
+    'fact-presentation',
+    'receipt',
+    'round-input',
+    'round-manifest',
+  ]) {
+    const path = new URL(import.meta.resolve('@onemore/shared/schema/' + schema + '.schema.json'));
+    assert.equal(
+      JSON.parse(readFileSync(path, 'utf8')).$schema,
+      'https://json-schema.org/draft/2020-12/schema',
+    );
+  }
   const contract = new URL(import.meta.resolve('@onemore/shared/base-sepolia.json'));
   const pinned = deploymentSchema.parse(JSON.parse(readFileSync(contract, 'utf8')));
   assert.equal(pinned.chainId, 84532);

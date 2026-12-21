@@ -14,6 +14,7 @@ import {
 import { startAnvil } from '../deploy/anvil.ts';
 import { deploy, network, verifyBuild, verifyDeployment } from '../deploy/network.ts';
 import { finalize, readReceipt, readRound, submitRound, withdraw } from '../round/engine.ts';
+import { receiptSchema } from '../round/input.ts';
 import { randomId, syntheticAccount, syntheticInput } from '../round/synthetic.ts';
 import { verifyRound } from '../round/verify.ts';
 import { expected, opening } from './expected.ts';
@@ -85,6 +86,7 @@ test(
           phase: Phase.Open,
         });
         const unknown = await readReceipt(net, deployment, { ...ref, applicationId: randomId() });
+        assert.deepEqual(receiptSchema.parse(unknown), unknown);
         assert(!unknown.included && unknown.rank === 0 && unknown.currentFund === NO_FUND);
         assert.deepEqual((await history({ ...ref, applicationId: randomId() })).changes, []);
         await assert.rejects(history({ ...ref, roundId: randomId() }), /UnknownRound/);
@@ -131,6 +133,7 @@ test(
         assert.equal(info.phase, Phase.Final);
         for (const [i, r] of input.registrations.entries()) {
           const receipt = await readReceipt(net, manifest, r.credential);
+          assert.deepEqual(receiptSchema.parse(receipt), receipt);
           assert.equal(receipt.openingFund, opening[i]);
           assert.equal(receipt.currentFund, funds[i]);
           const status =
@@ -192,6 +195,7 @@ test(
         const partial = await readRound(net, deployment, input.policy.roundId);
         assert.equal(partial.registered, 2);
         const early = await history(input.registrations[1].credential);
+        assert.deepEqual(receiptSchema.parse(early.receipt), early.receipt);
         assert.deepEqual(
           early.changes.map((c) => c.phase),
           [Phase.Registering],

@@ -1,7 +1,14 @@
 import { strict as assert } from 'node:assert';
+import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
 import type { Deployment } from '@onemore/shared/protocol';
-import { parseInput, preflight, serialize } from '../round/input.ts';
+import {
+  factPresentationSchema,
+  parseInput,
+  preflight,
+  receiptSchema,
+  serialize,
+} from '../round/input.ts';
 import { randomId, syntheticAccount, syntheticInput } from '../round/synthetic.ts';
 
 const deployment: Deployment = {
@@ -15,6 +22,48 @@ const deployment: Deployment = {
 const now = 1_800_000_000n;
 const data = await syntheticInput(deployment, now, Array.from({ length: 5 }, syntheticAccount));
 const raw = serialize(data);
+
+test('the signed presentation fits the private v1 shape and carries exactly one opening', () => {
+  const { fact } = JSON.parse(
+    readFileSync(new URL('../../packages/shared/examples/v1.json', import.meta.url), 'utf8'),
+  );
+  const parsed = factPresentationSchema.parse(fact);
+  assert.equal(parsed.request.expiresAt, BigInt(fact.request.expiresAt));
+  assert.deepEqual(JSON.parse(serialize(parsed)), fact);
+  for (const invalid of [
+    { ...fact, openings: [fact.opening] },
+    { ...fact, opening: [fact.opening, fact.opening] },
+    { ...fact, privateEligibility: [1] },
+    { ...fact, request: { ...fact.request, audience: 'https://verifier.example/check' } },
+    { ...fact, request: { ...fact.request, challenge: '0x01' } },
+    { ...fact, request: { ...fact.request, expiresAt: 123 } },
+    { ...fact, opening: { ...fact.opening, salt: '0x00' } },
+  ])
+    assert(!factPresentationSchema.safeParse(invalid).success);
+});
+
+test('public receipts distinguish missing records, waitlists and fund zero', () => {
+  const { expected } = JSON.parse(
+    readFileSync(new URL('../../packages/shared/examples/v1.json', import.meta.url), 'utf8'),
+  );
+  const sample = expected.waitlisted;
+  assert.deepEqual(receiptSchema.parse(sample), sample);
+  for (const change of [
+    { included: false },
+    { rank: 0 },
+    { phase: 1 },
+    { currentFund: 0 },
+    { openingFund: 0 },
+    { currentStatus: 3 },
+    { reason: 3 },
+    { holderSignature: '0x' },
+  ])
+    assert(!receiptSchema.safeParse({ ...sample, ...change }).success);
+  assert(
+    receiptSchema.safeParse({ ...sample, currentStatus: 3, currentFund: 0, reason: 3, phase: 3 })
+      .success,
+  );
+});
 
 test('the B-to-A input survives JSON transport and proves each list', async () => {
   const parsed = parseInput(raw);

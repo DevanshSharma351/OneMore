@@ -1,11 +1,21 @@
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { z } from 'zod';
-import { roundInputSchema, manifestSchema, serialize } from '../round/input.ts';
+import {
+  deploymentSchema,
+  factPresentationSchema,
+  manifestSchema,
+  receiptSchema,
+  roundInputSchema,
+  serialize,
+} from '../round/input.ts';
 
 const dir = new URL('../../packages/shared/schema/', import.meta.url);
 const check = process.argv.includes('--check');
 if (!check) mkdirSync(dir, { recursive: true });
 for (const [file, schema] of [
+  ['deployment', deploymentSchema],
+  ['fact-presentation', factPresentationSchema],
+  ['receipt', receiptSchema],
   ['round-input', roundInputSchema],
   ['round-manifest', manifestSchema],
 ] as const) {

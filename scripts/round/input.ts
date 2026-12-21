@@ -15,11 +15,17 @@ import {
   credentialMessage,
   domain,
   FUND_RULES_HASH,
+  NO_FUND,
+  Phase,
   policyMessage,
   priorityHash,
   publicationMessage,
+  Reason,
   SCHEMA_VERSION,
+  Status,
   type Deployment,
+  type FactPresentation,
+  type Receipt,
   type RoundInput,
 } from '@onemore/shared/protocol';
 
@@ -75,6 +81,23 @@ const opening = z.strictObject({
   eligible: z.boolean(),
   salt: bytes32,
 });
+
+// Private presentation transport. The verifier separately checks both signatures,
+// the intended audience and fund, challenge freshness, expiry, and commitment.
+export const factPresentationSchema = z.strictObject({
+  credential,
+  issuerSignature: signature,
+  opening,
+  request: z.strictObject({
+    audience: z
+      .string()
+      .regex(/^https?:\/\/[^/?#\s@]+$/)
+      .refine((value) => URL.canParse(value) && new URL(value).origin === value),
+    challenge: bytes32,
+    expiresAt: uint64,
+  }),
+  holderSignature: signature,
+}) satisfies z.ZodType<FactPresentation>;
 const registration = z.strictObject({
   credential,
   issuerSignature: signature,
@@ -107,6 +130,70 @@ export const manifestSchema = deploymentSchema.extend({
   openingTx: bytes32,
   withdrawalDeadline: z.string().regex(/^[1-9][0-9]*$/),
 });
+
+// Encode the public status/fund combinations explicitly. A missing record or
+// waitlist entry cannot become an award just because General has the ID zero.
+const none = z.literal(NO_FUND);
+const fund = z.int().min(0).max(3);
+const known = { included: z.literal(true), rank: z.int().min(1).max(5) };
+const noReason = z.literal(Reason.None);
+const waiting = { openingStatus: z.literal(Status.Waitlisted), openingFund: none };
+const offered = { openingStatus: z.literal(Status.Offered), openingFund: fund };
+const award = { currentStatus: z.literal(Status.Offered), currentFund: fund };
+const finalPhase = z.literal(Phase.Final);
+const decided = z.literal([Phase.Open, Phase.Final]);
+export const receiptSchema = z.union([
+  z.strictObject({
+    included: z.literal(false),
+    rank: z.literal(0),
+    openingStatus: z.literal(Status.Unknown),
+    openingFund: none,
+    currentStatus: z.literal(Status.Unknown),
+    currentFund: none,
+    reason: noReason,
+    phase: z.int().min(Phase.Registering).max(Phase.Final),
+  }),
+  z.strictObject({
+    ...known,
+    openingStatus: z.literal(Status.Included),
+    openingFund: none,
+    currentStatus: z.literal(Status.Included),
+    currentFund: none,
+    reason: noReason,
+    phase: z.literal([Phase.Registering, Phase.Frozen]),
+  }),
+  z.strictObject({
+    ...known,
+    ...waiting,
+    currentStatus: z.literal(Status.Waitlisted),
+    currentFund: none,
+    reason: z.literal(Reason.Shortage),
+    phase: decided,
+  }),
+  z.strictObject({ ...known, ...offered, ...award, reason: noReason, phase: decided }),
+  z.strictObject({
+    ...known,
+    ...waiting,
+    ...award,
+    reason: z.literal(Reason.Promoted),
+    phase: finalPhase,
+  }),
+  z.strictObject({
+    ...known,
+    ...offered,
+    ...award,
+    reason: z.literal(Reason.Reassigned),
+    phase: finalPhase,
+  }),
+  z.strictObject({
+    ...known,
+    ...offered,
+    currentStatus: z.literal(Status.Withdrawn),
+    currentFund: none,
+    reason: z.literal(Reason.Withdrawn),
+    phase: finalPhase,
+  }),
+]) satisfies z.ZodType<Receipt>;
 
 export function serialize(value: unknown) {
   return JSON.stringify(value, (_, v) => (typeof v === 'bigint' ? v.toString() : v), 2) + '\n';

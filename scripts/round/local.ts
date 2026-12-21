@@ -1,4 +1,4 @@
-import { mkdirSync, writeFileSync } from 'node:fs';
+import { mkdirSync, readFileSync, unlinkSync, writeFileSync } from 'node:fs';
 import { createInterface } from 'node:readline';
 import { stdin, stdout } from 'node:process';
 import {
@@ -29,6 +29,7 @@ async function main() {
   const anvil = await startAnvil(interactive ? 8545 : 0);
   const { net } = anvil;
   const owner = syntheticAccount();
+  const sessionFiles = new Map<URL, string>();
   let preview: Awaited<ReturnType<typeof startPreview>> | undefined;
   try {
     await anvil.fund(owner.address);
@@ -96,7 +97,10 @@ async function main() {
       );
     }
     for (const [label, r] of Object.entries(rounds)) {
-      writeFileSync(new URL(label + '.json', dir), serialize(r.manifest));
+      const file = new URL(label + '.json', dir);
+      const contents = serialize(r.manifest);
+      writeFileSync(file, contents);
+      sessionFiles.set(file, contents);
       await show(label, r.manifest);
     }
     preview = await startPreview(
@@ -120,12 +124,21 @@ async function main() {
           for (const [label, r] of Object.entries(rounds)) await show(label, r.manifest);
         } else if (command === 'isha' || command === 'zoya') {
           const r = rounds[command];
-          if ((await r.list())[3]?.phase === Phase.Final) {
+          const before = await r.list();
+          if (before[3]?.phase === Phase.Final) {
             console.log('This round is already final. Restart for a fresh round.');
             continue;
           }
           const tx = await r.leave(command === 'isha' ? 3 : 5);
           console.log('Confirmed ' + tx.transactionHash);
+          console.table([
+            row('Opening', before),
+            row(
+              command === 'isha' ? 'Isha exits' : 'Zoya exits',
+              await r.list(),
+              Number(tx.gasUsed),
+            ),
+          ]);
           await show(command, r.manifest);
         } else console.log('Commands: isha, zoya, read, quit');
       }
@@ -135,7 +148,18 @@ async function main() {
       lines.close();
     }
   } finally {
-    await Promise.all([preview?.close(), anvil.close()]);
+    try {
+      await Promise.all([preview?.close(), anvil.close()]);
+    } finally {
+      // A local manifest is valid only during this session. Leave changed files alone.
+      for (const [file, contents] of sessionFiles) {
+        try {
+          if (readFileSync(file, 'utf8') === contents) unlinkSync(file);
+        } catch (error) {
+          if ((error as NodeJS.ErrnoException).code !== 'ENOENT') throw error;
+        }
+      }
+    }
   }
 }
 

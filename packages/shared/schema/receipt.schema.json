@@ -1,0 +1,350 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "anyOf": [
+    {
+      "type": "object",
+      "properties": {
+        "included": {
+          "type": "boolean",
+          "const": false
+        },
+        "rank": {
+          "type": "number",
+          "const": 0
+        },
+        "openingStatus": {
+          "type": "number",
+          "const": 0
+        },
+        "openingFund": {
+          "$ref": "#/$defs/__schema0"
+        },
+        "currentStatus": {
+          "type": "number",
+          "const": 0
+        },
+        "currentFund": {
+          "$ref": "#/$defs/__schema0"
+        },
+        "reason": {
+          "$ref": "#/$defs/__schema1"
+        },
+        "phase": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 3
+        }
+      },
+      "required": [
+        "included",
+        "rank",
+        "openingStatus",
+        "openingFund",
+        "currentStatus",
+        "currentFund",
+        "reason",
+        "phase"
+      ],
+      "additionalProperties": false
+    },
+    {
+      "type": "object",
+      "properties": {
+        "included": {
+          "$ref": "#/$defs/__schema2"
+        },
+        "rank": {
+          "$ref": "#/$defs/__schema3"
+        },
+        "openingStatus": {
+          "type": "number",
+          "const": 1
+        },
+        "openingFund": {
+          "$ref": "#/$defs/__schema0"
+        },
+        "currentStatus": {
+          "type": "number",
+          "const": 1
+        },
+        "currentFund": {
+          "$ref": "#/$defs/__schema0"
+        },
+        "reason": {
+          "$ref": "#/$defs/__schema1"
+        },
+        "phase": {
+          "type": "number",
+          "enum": [
+            0,
+            1
+          ]
+        }
+      },
+      "required": [
+        "included",
+        "rank",
+        "openingStatus",
+        "openingFund",
+        "currentStatus",
+        "currentFund",
+        "reason",
+        "phase"
+      ],
+      "additionalProperties": false
+    },
+    {
+      "type": "object",
+      "properties": {
+        "included": {
+          "$ref": "#/$defs/__schema2"
+        },
+        "rank": {
+          "$ref": "#/$defs/__schema3"
+        },
+        "openingStatus": {
+          "$ref": "#/$defs/__schema4"
+        },
+        "openingFund": {
+          "$ref": "#/$defs/__schema0"
+        },
+        "currentStatus": {
+          "type": "number",
+          "const": 2
+        },
+        "currentFund": {
+          "$ref": "#/$defs/__schema0"
+        },
+        "reason": {
+          "type": "number",
+          "const": 1
+        },
+        "phase": {
+          "$ref": "#/$defs/__schema5"
+        }
+      },
+      "required": [
+        "included",
+        "rank",
+        "openingStatus",
+        "openingFund",
+        "currentStatus",
+        "currentFund",
+        "reason",
+        "phase"
+      ],
+      "additionalProperties": false
+    },
+    {
+      "type": "object",
+      "properties": {
+        "included": {
+          "$ref": "#/$defs/__schema2"
+        },
+        "rank": {
+          "$ref": "#/$defs/__schema3"
+        },
+        "openingStatus": {
+          "$ref": "#/$defs/__schema6"
+        },
+        "openingFund": {
+          "$ref": "#/$defs/__schema7"
+        },
+        "currentStatus": {
+          "$ref": "#/$defs/__schema8"
+        },
+        "currentFund": {
+          "$ref": "#/$defs/__schema7"
+        },
+        "reason": {
+          "$ref": "#/$defs/__schema1"
+        },
+        "phase": {
+          "$ref": "#/$defs/__schema5"
+        }
+      },
+      "required": [
+        "included",
+        "rank",
+        "openingStatus",
+        "openingFund",
+        "currentStatus",
+        "currentFund",
+        "reason",
+        "phase"
+      ],
+      "additionalProperties": false
+    },
+    {
+      "type": "object",
+      "properties": {
+        "included": {
+          "$ref": "#/$defs/__schema2"
+        },
+        "rank": {
+          "$ref": "#/$defs/__schema3"
+        },
+        "openingStatus": {
+          "$ref": "#/$defs/__schema4"
+        },
+        "openingFund": {
+          "$ref": "#/$defs/__schema0"
+        },
+        "currentStatus": {
+          "$ref": "#/$defs/__schema8"
+        },
+        "currentFund": {
+          "$ref": "#/$defs/__schema7"
+        },
+        "reason": {
+          "type": "number",
+          "const": 3
+        },
+        "phase": {
+          "$ref": "#/$defs/__schema9"
+        }
+      },
+      "required": [
+        "included",
+        "rank",
+        "openingStatus",
+        "openingFund",
+        "currentStatus",
+        "currentFund",
+        "reason",
+        "phase"
+      ],
+      "additionalProperties": false
+    },
+    {
+      "type": "object",
+      "properties": {
+        "included": {
+          "$ref": "#/$defs/__schema2"
+        },
+        "rank": {
+          "$ref": "#/$defs/__schema3"
+        },
+        "openingStatus": {
+          "$ref": "#/$defs/__schema6"
+        },
+        "openingFund": {
+          "$ref": "#/$defs/__schema7"
+        },
+        "currentStatus": {
+          "$ref": "#/$defs/__schema8"
+        },
+        "currentFund": {
+          "$ref": "#/$defs/__schema7"
+        },
+        "reason": {
+          "type": "number",
+          "const": 4
+        },
+        "phase": {
+          "$ref": "#/$defs/__schema9"
+        }
+      },
+      "required": [
+        "included",
+        "rank",
+        "openingStatus",
+        "openingFund",
+        "currentStatus",
+        "currentFund",
+        "reason",
+        "phase"
+      ],
+      "additionalProperties": false
+    },
+    {
+      "type": "object",
+      "properties": {
+        "included": {
+          "$ref": "#/$defs/__schema2"
+        },
+        "rank": {
+          "$ref": "#/$defs/__schema3"
+        },
+        "openingStatus": {
+          "$ref": "#/$defs/__schema6"
+        },
+        "openingFund": {
+          "$ref": "#/$defs/__schema7"
+        },
+        "currentStatus": {
+          "type": "number",
+          "const": 4
+        },
+        "currentFund": {
+          "$ref": "#/$defs/__schema0"
+        },
+        "reason": {
+          "type": "number",
+          "const": 2
+        },
+        "phase": {
+          "$ref": "#/$defs/__schema9"
+        }
+      },
+      "required": [
+        "included",
+        "rank",
+        "openingStatus",
+        "openingFund",
+        "currentStatus",
+        "currentFund",
+        "reason",
+        "phase"
+      ],
+      "additionalProperties": false
+    }
+  ],
+  "$defs": {
+    "__schema0": {
+      "type": "number",
+      "const": 255
+    },
+    "__schema1": {
+      "type": "number",
+      "const": 0
+    },
+    "__schema2": {
+      "type": "boolean",
+      "const": true
+    },
+    "__schema3": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 5
+    },
+    "__schema4": {
+      "type": "number",
+      "const": 2
+    },
+    "__schema5": {
+      "type": "number",
+      "enum": [
+        2,
+        3
+      ]
+    },
+    "__schema6": {
+      "type": "number",
+      "const": 3
+    },
+    "__schema7": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 3
+    },
+    "__schema8": {
+      "type": "number",
+      "const": 3
+    },
+    "__schema9": {
+      "type": "number",
+      "const": 3
+    }
+  }
+}
