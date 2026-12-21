@@ -11,9 +11,10 @@ import {
   type ReceiptRef,
 } from '@onemore/shared/protocol';
 import { startAnvil } from '../deploy/anvil.ts';
-import { deploy, network, verifyDeployment } from '../deploy/network.ts';
+import { deploy, network, verifyBuild, verifyDeployment } from '../deploy/network.ts';
 import { finalize, readReceipt, readRound, submitRound, withdraw } from '../round/engine.ts';
 import { randomId, syntheticAccount, syntheticInput } from '../round/synthetic.ts';
+import { verifyRound } from '../round/verify.ts';
 
 const opening = [0, 1, 2, 255, 3];
 const expected = new Map([
@@ -39,13 +40,17 @@ test(
     t.diagnostic('Deployment gas ' + gasUsed);
 
     await t.test('chain, code, address and deployment transaction must all match', async () => {
+      assert.equal((await verifyBuild(net, deployment)).transactionHash, deployment.deploymentTx);
       const wrong: Deployment[] = [
         { ...deployment, chainId: 84532 },
         { ...deployment, runtimeCodeHash: randomId() },
         { ...deployment, contractAddress: owner.address },
         { ...deployment, deploymentBlock: '2' },
       ];
-      for (const item of wrong) await assert.rejects(verifyDeployment(net, item));
+      for (const item of wrong) {
+        await assert.rejects(verifyDeployment(net, item));
+        await assert.rejects(verifyBuild(net, item));
+      }
       await assert.rejects(verifyDeployment(net, deployment, syntheticAccount().address));
       assert.throws(() => network(31337, 'https://sepolia.base.org'));
       assert.throws(() => network(84532, 'http://127.0.0.1:8545'));
@@ -65,6 +70,9 @@ test(
         const { roundId, sampleApplicationId } = manifest;
         const ref: ReceiptRef = { roundId, applicationId: sampleApplicationId };
         const before = await readReceipt(net, deployment, ref);
+        const proof = await verifyRound(net, deployment, manifest);
+        assert.deepEqual(proof.receipt, before);
+        assert.equal(proof.alternatives, 4);
         assert.deepEqual(before, {
           included: true,
           rank: 4,
@@ -109,6 +117,9 @@ test(
             tx.gasUsed,
         );
         const info = await readRound(net, manifest, roundId);
+        const audited = await verifyRound(net, deployment, manifest);
+        assert.deepEqual(audited.info, info);
+        assert.equal(audited.receipt.currentFund, funds[3]);
         assert.equal(info.exitRank, exitRank);
         assert.equal(info.phase, Phase.Final);
         for (const [i, r] of input.registrations.entries()) {
@@ -190,6 +201,14 @@ test(
           assert.fail('must not write'),
         );
         assert.deepEqual(first, second);
+        for (const altered of [
+          { ...first, contractAddress: owner.address },
+          { ...first, openingTx: deployment.deploymentTx },
+          { ...first, roundId: randomId() },
+          { ...first, sampleApplicationId: input.registrations[2].credential.applicationId },
+          { ...first, withdrawalDeadline: '5' },
+        ])
+          await assert.rejects(verifyRound(net, deployment, altered));
       },
     );
 

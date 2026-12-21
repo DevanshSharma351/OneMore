@@ -9,14 +9,19 @@ import {
 } from '@onemore/shared/protocol';
 
 declare const __DEPLOYMENT__: Deployment;
+declare const __PUBLIC_RPC__: string | null;
 const deployment = __DEPLOYMENT__;
+const local = __PUBLIC_RPC__ === null;
+const network = local ? 'Anvil' : 'Base Sepolia';
 const result = document.querySelector<HTMLElement>('#result')!;
 const retry = document.querySelector<HTMLButtonElement>('#retry')!;
 const details = document.querySelector<HTMLDetailsElement>('#details')!;
 const refs = document.querySelector<HTMLDListElement>('#refs')!;
-const readReceipt = createReceiptReader(deployment, new URL('/rpc', location.origin).href, {
-  local: true,
-});
+const readReceipt = createReceiptReader(
+  deployment,
+  __PUBLIC_RPC__ ?? new URL('/rpc', location.origin).href,
+  { local },
+);
 
 function text(tag: string, content: string, style = '') {
   const el = document.createElement(tag);
@@ -89,24 +94,39 @@ function render(receipt: Receipt) {
     title,
     text('p', explanation(receipt), 'intro'),
     facts,
-    text('p', 'Read from Anvil at ' + new Date().toLocaleTimeString(), 'checked'),
+    text('p', 'Read from ' + network + ' at ' + new Date().toLocaleTimeString(), 'checked'),
   );
 }
 
 async function refresh() {
   retry.disabled = true;
   retry.textContent = 'Checking…';
+  details.hidden = true;
+  refs.replaceChildren();
+  result.replaceChildren(
+    text('p', 'Application receipt', 'eyebrow'),
+    text('h1', 'Checking the chain…'),
+  );
   try {
     const ref = parseReceiptLink(new URL(location.href));
     const receipt = await readReceipt(ref);
     render(receipt);
-    refs.replaceChildren();
     for (const [label, value] of [
       ['Round', ref.roundId],
       ['Application', ref.applicationId],
       ['Contract', deployment.contractAddress],
     ] as const) {
       refs.append(text('dt', label), text('dd', value));
+    }
+    if (!local) {
+      const link = document.createElement('a');
+      link.href = 'https://sepolia.basescan.org/address/' + deployment.contractAddress;
+      link.textContent = 'View contract on BaseScan ↗';
+      link.rel = 'noopener noreferrer';
+      link.target = '_blank';
+      const explorer = document.createElement('dd');
+      explorer.append(link);
+      refs.append(text('dt', 'Explorer'), explorer);
     }
     details.hidden = false;
     retry.textContent = 'Check again';
@@ -116,11 +136,12 @@ async function refresh() {
       text('h1', 'Unable to verify'),
       text(
         'p',
-        'Check the receipt link and make sure the local chain is running, then try again.',
+        local
+          ? 'Check the receipt link and make sure the local chain is running, then try again.'
+          : 'Check the receipt link and your internet connection, then try Base Sepolia again.',
         'intro',
       ),
     );
-    details.hidden = true;
     retry.textContent = 'Retry';
   } finally {
     retry.disabled = false;
@@ -131,5 +152,8 @@ if (location.search || location.hash) {
   document.querySelector('.home')?.remove();
   document.querySelector<HTMLElement>('#receipt')!.hidden = false;
   retry.addEventListener('click', refresh);
+  window.addEventListener('pageshow', (event) => {
+    if (event.persisted && !retry.disabled) void refresh();
+  });
   void refresh();
 }

@@ -93,6 +93,27 @@ export function creationData(): Hex {
   return encodeDeployData({ abi: oneMoreAbi, bytecode: bytecode.object });
 }
 
+export function sameDeployment(a: Deployment, b: Deployment) {
+  return (
+    a.schemaVersion === b.schemaVersion &&
+    a.chainId === b.chainId &&
+    isAddressEqual(a.contractAddress, b.contractAddress) &&
+    a.deploymentTx === b.deploymentTx &&
+    a.deploymentBlock === b.deploymentBlock &&
+    a.runtimeCodeHash === b.runtimeCodeHash
+  );
+}
+
+/** Rebuild the manifest from the mined CREATE and this checkout's compiler output. */
+export async function verifyBuild(net: Network, deployment: Deployment) {
+  await net.checkChain();
+  const receipt = await net.client.getTransactionReceipt({ hash: deployment.deploymentTx });
+  const actual = await confirmDeployment(net, receipt.from, receipt);
+  if (!sameDeployment(actual.deployment, deployment))
+    throw new Error('Deployment manifest differs from the confirmed build.');
+  return receipt;
+}
+
 export async function verifyDeployment(net: Network, deployment: Deployment, owner?: Address) {
   const { client } = net;
   if (deployment.schemaVersion !== SCHEMA_VERSION || deployment.chainId !== net.chainId) {

@@ -21,6 +21,20 @@ npm run round -- read-local zoya
 
 Both should begin with rank 4, status 2 and fund 255. Isha's round changes to status 3 and fund 0. Zoya's stays at status 2 and fund 255. Both finish in phase 3. Stop with `quit`. Each restart creates fresh addresses and IDs. The old manifests cease to be valid when that node stops.
 
+## Read a public round
+
+After `npm ci --ignore-scripts`, use a checkout containing the confirmed development manifests. Reading a receipt needs neither a private wallet nor Foundry.
+
+```sh
+npm run round -- read dev-isha
+npm run round -- read dev-zoya
+npm run preview:base
+```
+
+For QR codes on trusted private Wi-Fi, use `npm run preview:base -- --phone`. Scan from a second device with internet access. The computer serves only the preview files. Each browser calls `https://sepolia.base.org` directly. The public preview has no RPC proxy, private endpoint, local fallback or signing route. Stop with Ctrl+C. This is a development test on a private network. The independent verifier needs its own HTTPS hosting.
+
+With Foundry installed, `npm run verify:base` recompiles the contract, checks the creation transaction against the compiled bytecode and compares the deployed code hash and coordinator to the public record. For each manifest it checks the opening event, deadline, all approved lists and the sample receipt at a single block. To compare providers, rerun with `BASE_SEPOLIA_RPC_URL` set to another trusted Base Sepolia HTTPS RPC. This override affects the operator commands only.
+
 ## Base Sepolia deployment
 
 Use this sequence only for fictional test data. The Base Sepolia coordinator is an isolated disposable account. Never supply a personal key, recovery phrase or real funds. The public RPC defaults to `https://sepolia.base.org`. Set `BASE_SEPOLIA_RPC_URL` to a trusted Base Sepolia HTTPS endpoint if needed. The client checks chain 84532 before signing.

@@ -24,9 +24,11 @@
     "test:integration": "npm run abi:check && node --test scripts/test/*.integration.ts",
     "demo": "npm run build:quiet && node scripts/round/local.ts",
     "local": "npm run build:quiet && node scripts/round/local.ts --interactive",
+    "preview:base": "node scripts/round/preview/base.ts",
     "wallet:testnet": "node scripts/deploy/wallet.ts",
     "build:quiet": "forge build --root contracts --skip test --quiet && node scripts/deploy/abi.ts --check",
     "deploy:base": "npm run build:quiet && node scripts/deploy/deploy.ts",
+    "verify:base": "npm run build:quiet && node scripts/deploy/verify.ts",
     "round": "node scripts/round/cli.ts",
     "schema:check": "node scripts/deploy/schema.ts --check",
     "test:exhaustive": "node scripts/test/exhaustive.ts"

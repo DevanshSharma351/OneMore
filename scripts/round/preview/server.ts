@@ -6,10 +6,11 @@ import { fileURLToPath } from 'node:url';
 import { build } from 'esbuild';
 import qrCode from 'qrcode-generator';
 import { decodeFunctionData, isAddressEqual, type Hex } from 'viem';
+import { baseSepolia } from 'viem/chains';
 import { oneMoreAbi } from '@onemore/shared/abi';
 import { receiptLink } from '@onemore/shared/reader';
-import type { Deployment, RoundManifest } from '@onemore/shared/protocol';
-import type { Network } from '../../deploy/network.ts';
+import { LOCAL_CHAIN_ID, type Deployment, type RoundManifest } from '@onemore/shared/protocol';
+import { sameDeployment, type Network } from '../../deploy/network.ts';
 
 function phoneAddress() {
   const addresses = Object.entries(networkInterfaces())
@@ -80,10 +81,20 @@ export async function startPreview(
   rounds: Record<'isha' | 'zoya', RoundManifest>,
   phone = false,
 ) {
-  if (net.chainId !== 31337 || deployment.chainId !== 31337)
-    throw new Error('The preview only runs on Anvil.');
+  const local = net.chainId === LOCAL_CHAIN_ID;
+  if (
+    (!local && net.chainId !== baseSepolia.id) ||
+    net.chainId !== deployment.chainId ||
+    rounds.isha.roundId === rounds.zoya.roundId ||
+    Object.values(rounds).some((round) => !sameDeployment(round, deployment))
+  )
+    throw new Error('Use two distinct rounds from the same verified deployment.');
+  // The public bundle talks directly to the chain. Never inject an operator RPC URL.
+  const publicRpc = local ? null : baseSepolia.rpcUrls.default.http[0];
   const host = phone ? phoneAddress() : '127.0.0.1';
-  const shell = readFileSync(new URL('index.html', import.meta.url), 'utf8');
+  const shell = readFileSync(new URL('index.html', import.meta.url), 'utf8')
+    .replace('<!--ENVIRONMENT-->', local ? 'Local test' : 'Base Sepolia')
+    .replace('<!--NETWORK-->', (local ? 'Anvil' : 'Base Sepolia') + ' · Chain ' + net.chainId);
   const css = readFileSync(new URL('style.css', import.meta.url), 'utf8');
   const built = await build({
     entryPoints: [fileURLToPath(new URL('client.ts', import.meta.url))],
@@ -93,7 +104,10 @@ export async function startPreview(
     bundle: true,
     minify: true,
     metafile: true,
-    define: { __DEPLOYMENT__: JSON.stringify(deployment) },
+    define: {
+      __DEPLOYMENT__: JSON.stringify(deployment),
+      __PUBLIC_RPC__: JSON.stringify(publicRpc),
+    },
   });
   if (
     Object.keys(built.metafile.inputs).some((file) =>
@@ -112,7 +126,9 @@ export async function startPreview(
     res.setHeader('Referrer-Policy', 'no-referrer');
     res.setHeader(
       'Content-Security-Policy',
-      "default-src 'none'; script-src 'self'; style-src 'self'; connect-src 'self'; base-uri 'none'; frame-ancestors 'none'; form-action 'none'",
+      "default-src 'none'; script-src 'self'; style-src 'self'; connect-src " +
+        (publicRpc ?? "'self'") +
+        "; base-uri 'none'; frame-ancestors 'none'; form-action 'none'",
     );
     res.setHeader('X-Content-Type-Options', 'nosniff');
     try {
@@ -122,7 +138,7 @@ export async function startPreview(
       )
         throw new Error();
       const url = new URL(req.url ?? '/', origin);
-      if (req.method === 'POST' && url.pathname === '/rpc') {
+      if (local && req.method === 'POST' && url.pathname === '/rpc') {
         const data = await rpc(req, net, deployment);
         res.writeHead(200, { 'Content-Type': 'application/json' }).end(data);
       } else if (req.method === 'GET' && url.pathname === '/') {
@@ -184,7 +200,9 @@ export function renderHome(
     '</div>' +
     (phone
       ? ''
-      : '<p class="hint">For phone QR codes, restart with <code>npm run local -- --phone</code></p>') +
+      : '<p class="hint">For phone QR codes, restart with <code>npm run ' +
+        (rounds.isha.chainId === LOCAL_CHAIN_ID ? 'local' : 'preview:base') +
+        ' -- --phone</code></p>') +
     '</section>'
   );
 }

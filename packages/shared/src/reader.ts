@@ -33,7 +33,12 @@ export function parseReceiptLink(url: URL): ReceiptRef {
 }
 
 export function receiptLink(base: URL, ref: ReceiptRef): URL {
-  const url = new URL(base.pathname, base.origin);
+  if (!['http:', 'https:'].includes(base.protocol) || base.username || base.password)
+    throw new Error('Expected a public verifier URL.');
+  // Preserve the configured origin, even for deployments with a double-slash path.
+  const url = new URL(base.href);
+  url.hash = '';
+  url.search = '';
   url.searchParams.set('roundId', id(ref.roundId));
   url.searchParams.set('applicationId', id(ref.applicationId));
   return url;

@@ -16,6 +16,10 @@ Reproduce with `npm run check` and `npm run demo` from the root. These are engin
 
 Run `npm run test:exhaustive` for the longer, offchain check. A separate [augmenting-path algorithm](../scripts/test/exhaustive.ts) agreed on membership for all 1,048,576 possible eligibility matrices and their 4,007,197 legal one-recipient exits. All 5,055,773 lists also passed the independent checks for eligibility, uniqueness, shortage witnesses, exit coverage and continuing recipients. This run supplies every answer to the model. The 512-completion test separately covers the selective-disclosure example. Neither count represents Solidity transactions.
 
+## Independent deployment check
+
+Run `npm run verify:base` from a clean checkout with the public manifests. The [build comparison](../scripts/deploy/network.ts) requires an exact match between the local creation bytecode and the original deployment transaction. It reads the runtime hash and checks the deployment receipt, address, rules and coordinator. The [round audit](../scripts/round/verify.ts) compares each opening transaction and its decision events to the stored lists and current rank-4 receipt, including after a withdrawal. Local tests deliberately change the contract address, transaction hash, round ID, sample ID and deadline. Each mismatch fails. This verifies the published prototype against an RPC and the local build. It cannot establish that real identities or eligibility claims are accurate.
+
 ## Receipt rehearsal
 
 The local preview was exercised at 360 and 390 CSS pixels. Isha's exit changed the original reference to General while preserving the opening waitlist record. Zoya's exit kept it waitlisted. An invalid URL and a stopped Anvil node both showed “Unable to verify” and retry. Both generated QR samples were rasterized and independently decoded at widths of 175, 205, 230, 244 and 460 pixels. Testing on a physical second device remains a separate step.

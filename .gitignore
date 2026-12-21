@@ -17,6 +17,8 @@ coverage/
 **/private/
 **/wallets/
 **/*.local.json
+*.holders.json
+*.round.json
 packages/shared/deployments/31337/
 contracts/cache/
 contracts/out/

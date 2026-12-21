@@ -2,13 +2,60 @@ import { strict as assert } from 'node:assert';
 import { test } from 'node:test';
 import { encodeFunctionData } from 'viem';
 import { oneMoreAbi } from '@onemore/shared/abi';
-import { NO_FUND, Reason, Status } from '@onemore/shared/protocol';
+import { BASE_SEPOLIA_CHAIN_ID, NO_FUND, Reason, Status } from '@onemore/shared/protocol';
 import { createReceiptReader, parseReceiptLink } from '@onemore/shared/reader';
 import { startAnvil } from '../deploy/anvil.ts';
-import { deploy } from '../deploy/network.ts';
+import { deploy, network } from '../deploy/network.ts';
 import { submitRound, withdraw } from '../round/engine.ts';
 import { renderHome, startPreview } from '../round/preview/server.ts';
 import { syntheticAccount, syntheticInput, randomId } from '../round/synthetic.ts';
+
+test('Base preview is static, pins public reads and refuses mixed or duplicated rounds', async (t) => {
+  const net = network(BASE_SEPOLIA_CHAIN_ID, 'https://private-operator.example/never-embed-this');
+  const deployment = {
+    schemaVersion: 1,
+    chainId: BASE_SEPOLIA_CHAIN_ID,
+    contractAddress: syntheticAccount().address,
+    deploymentBlock: '10',
+    deploymentTx: randomId(),
+    runtimeCodeHash: randomId(),
+  } as const;
+  const makeRound = () => ({
+    ...deployment,
+    roundId: randomId(),
+    openingTx: randomId(),
+    sampleApplicationId: randomId(),
+    withdrawalDeadline: '1900000000',
+  });
+  const isha = makeRound();
+  const zoya = makeRound();
+  await assert.rejects(startPreview(net, deployment, { isha, zoya: isha }));
+  await assert.rejects(startPreview(net, deployment, { isha, zoya: { ...zoya, chainId: 31337 } }));
+  await assert.rejects(
+    startPreview(net, deployment, { isha, zoya: { ...zoya, runtimeCodeHash: randomId() } }),
+  );
+  const preview = await startPreview(net, deployment, { isha, zoya });
+  t.after(preview.close);
+  const page = await fetch(preview.origin);
+  assert.match(
+    page.headers.get('content-security-policy')!,
+    /connect-src https:\/\/sepolia\.base\.org;/,
+  );
+  const home = await page.text();
+  assert.match(home, /Base Sepolia · Chain 84532/);
+  assert.match(home, /npm run preview:base -- --phone/);
+  assert.doesNotMatch(home, /Local test|31337|private-operator/);
+  const bundle = await (await fetch(new URL('/client.js', preview.origin))).text();
+  assert(bundle.includes(deployment.contractAddress));
+  assert(bundle.includes('https://sepolia.base.org'));
+  assert(!bundle.includes('never-embed-this'));
+  const post = await fetch(new URL('/rpc', preview.origin), {
+    method: 'POST',
+    body: JSON.stringify({ id: 1, method: 'eth_chainId' }),
+    headers: { 'content-type': 'application/json' },
+  });
+  assert.equal(post.status, 404);
+});
 
 test(
   'local receipt preview exposes only public reads and no fixture fallback',
@@ -41,6 +88,8 @@ test(
     const page = await fetch(preview.origin);
     const html = await page.text();
     assert.equal(page.status, 200);
+    assert.match(html, /Anvil · Chain 31337/);
+    assert.match(html, /Local test/);
     assert.equal(page.headers.get('cache-control'), 'no-store');
     const refs = Array.from(html.matchAll(/class="round" href="([^"]+)"/g), (m) =>
       parseReceiptLink(new URL(m[1]!.replaceAll('&amp;', '&'))),

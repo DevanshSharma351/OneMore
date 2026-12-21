@@ -221,6 +221,10 @@ summary {
 #refs {
   margin-top: 0;
 }
+#refs a {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
 #refs dd {
   overflow-wrap: anywhere;
   color: var(--ink);

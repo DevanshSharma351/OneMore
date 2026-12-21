@@ -24,6 +24,11 @@ test('receipt links contain only opaque IDs and the verifier path', () => {
     parseReceiptLink(new URL('https://verify.example/check?roundId=1&applicationId=2')),
   );
   assert.throws(() => receiptLink(url, { ...ref, roundId: zeroHash }));
+  assert.throws(() => receiptLink(new URL('https://user@verify.example/'), ref));
+  assert.throws(() => receiptLink(new URL('file:///local'), ref));
+  const path = new URL('https://verify.example//check/receipt?name=user#private');
+  assert.equal(receiptLink(path, ref).origin, path.origin);
+  assert.equal(receiptLink(path, ref).pathname, path.pathname);
 });
 
 test('the production reader rejects local manifests and insecure public RPCs', () => {

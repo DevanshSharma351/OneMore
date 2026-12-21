@@ -3,7 +3,13 @@ import { isAddressEqual, type Hex } from 'viem';
 import { generatePrivateKey, privateKeyToAccount } from 'viem/accounts';
 import { Phase, type RoundManifest } from '@onemore/shared/protocol';
 import { deploymentFile, publicRecord, records, run } from '../deploy/commands.ts';
-import { network, publicTestnet, verifyDeployment, type Network } from '../deploy/network.ts';
+import {
+  network,
+  publicTestnet,
+  sameDeployment,
+  verifyDeployment,
+  type Network,
+} from '../deploy/network.ts';
 import {
   coordinator,
   ensurePrivateDirectory,
@@ -119,10 +125,7 @@ await run(async () => {
   }
 
   const manifest = manifestSchema.parse(JSON.parse(readFileSync(manifestFile, 'utf8')));
-  if (
-    !isAddressEqual(manifest.contractAddress, deployment.contractAddress) ||
-    manifest.runtimeCodeHash !== deployment.runtimeCodeHash
-  )
+  if (!sameDeployment(manifest, deployment))
     throw new Error('Manifest is for a different contract.');
   const round = await readRound(net, manifest, manifest.roundId);
   if (round.phase !== Phase.Open) throw new Error('Round is not open.');
