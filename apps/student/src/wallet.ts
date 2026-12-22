@@ -2,7 +2,6 @@
 import {
   createWalletClient,
   custom,
-  http,
   isAddressEqual,
   type Address,
   type EIP1193Provider,
@@ -14,7 +13,7 @@ import { baseSepolia } from 'viem/chains';
 import { z } from 'zod';
 import type { HolderBundle, TypedSigner } from '@onemore/credentials';
 import { parseBundle, toJson } from '@onemore/credentials/codec';
-import { PUBLIC_RPC } from '@onemore/ui/chain';
+import { publicTransport } from '@onemore/ui/chain';
 import { deployment } from './config.ts';
 
 export interface Kit {
@@ -104,7 +103,7 @@ export async function holderFor(kit: Kit): Promise<Holder> {
   const expected = kit.bundle.credential.holder;
   if (kit.testHolderKey) {
     const account = privateKeyToAccount(kit.testHolderKey);
-    const wallet = createWalletClient({ account, chain: baseSepolia, transport: http(PUBLIC_RPC) });
+    const wallet = createWalletClient({ account, chain: baseSepolia, transport: publicTransport() });
     return {
       kind: 'test-key',
       address: account.address,

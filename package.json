@@ -19,7 +19,7 @@
     "test": "npm run schema:check && npm run typecheck && npm run test:unit && npm run test:solidity && npm run test:integration",
     "check": "npm run format:check && npm test",
     "test:protocol": "node --test scripts/test/protocol.test.ts",
-    "test:unit": "node --test packages/matcher/test/*.test.ts packages/credentials/test/*.test.ts scripts/test/*.test.ts",
+    "test:unit": "node --test packages/matcher/test/*.test.ts packages/credentials/test/*.test.ts packages/ui/test/*.test.ts scripts/test/*.test.ts",
     "test:solidity": "forge test --root contracts",
     "test:integration": "npm run abi:check && node --test scripts/test/*.integration.ts",
     "demo": "npm run build:quiet && node scripts/round/local.ts",

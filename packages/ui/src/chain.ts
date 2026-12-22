@@ -1,18 +1,58 @@
 /** Pinned Base Sepolia reads. The deployment is a build input; links only supply IDs. */
-import { createPublicClient, http, keccak256, type Hex } from 'viem';
+import { createPublicClient, fallback, http, keccak256, type Hex } from 'viem';
 import { oneMoreAbi } from '@onemore/shared/abi';
 import {
   BASE_SEPOLIA_CHAIN_ID,
   domain,
   type Deployment,
+  type ReceiptRef,
   type RoundInfo,
 } from '@onemore/shared/protocol';
-import { isUnknownRound } from '@onemore/shared/reader';
+import {
+  createReceiptHistoryReader,
+  createReceiptReader,
+  isUnknownRound,
+} from '@onemore/shared/reader';
 import type { TrustAnchor } from '@onemore/credentials';
+import { PUBLIC_RPCS } from './rpc.ts';
 
-export const PUBLIC_RPC = 'https://sepolia.base.org';
+/** For balances, simulation and sending. Reads that decide a result use firstAnswer instead. */
+export const publicTransport = () =>
+  fallback(
+    PUBLIC_RPCS.map((rpc) => http(rpc, { retryCount: 0, timeout: 8_000 })),
+    { rank: false, retryCount: 0 },
+  );
 
-export function pinnedClient(deployment: Deployment, rpc = PUBLIC_RPC) {
+/**
+ * Run one complete check against each server in turn and return the first that finishes.
+ * A check never mixes servers, and every server must pass the same chain and bytecode checks.
+ * "Unknown round" is the contract's own answer, so it is final and never retried elsewhere.
+ * If all fail, the caller shows "Unable to verify".
+ */
+export async function firstAnswer<T>(checks: readonly (() => Promise<T>)[]): Promise<T> {
+  let first: unknown;
+  for (const check of checks) {
+    try {
+      return await check();
+    } catch (error) {
+      if (isUnknownRound(error)) throw error;
+      first ??= error;
+    }
+  }
+  throw first ?? new Error('No server configured.');
+}
+
+export function receiptReader(deployment: Deployment) {
+  const readers = PUBLIC_RPCS.map((rpc) => createReceiptReader(deployment, rpc));
+  return (ref: ReceiptRef) => firstAnswer(readers.map((read) => () => read(ref)));
+}
+
+export function historyReader(deployment: Deployment) {
+  const readers = PUBLIC_RPCS.map((rpc) => createReceiptHistoryReader(deployment, rpc));
+  return (ref: ReceiptRef) => firstAnswer(readers.map((read) => () => read(ref)));
+}
+
+function roundReader(deployment: Deployment, rpc: string) {
   if (deployment.chainId !== BASE_SEPOLIA_CHAIN_ID || new URL(rpc).protocol !== 'https:')
     throw new Error('Wrong deployment or RPC.');
   const client = createPublicClient({
@@ -33,7 +73,7 @@ export function pinnedClient(deployment: Deployment, rpc = PUBLIC_RPC) {
   }
 
   /** null means the round does not exist on this contract. */
-  async function readRound(roundId: Hex): Promise<RoundInfo | null> {
+  return async function readRound(roundId: Hex): Promise<RoundInfo | null> {
     const blockNumber = await head();
     try {
       return await client.readContract({
@@ -47,7 +87,14 @@ export function pinnedClient(deployment: Deployment, rpc = PUBLIC_RPC) {
       if (isUnknownRound(error)) return null;
       throw error;
     }
-  }
+  };
+}
+
+export function pinnedClient(deployment: Deployment) {
+  const address = deployment.contractAddress;
+  const client = createPublicClient({ transport: publicTransport(), cacheTime: 0 });
+  const readers = PUBLIC_RPCS.map((rpc) => roundReader(deployment, rpc));
+  const readRound = (roundId: Hex) => firstAnswer(readers.map((read) => () => read(roundId)));
 
   /** The verifier's own trust anchor for a presentation: issuer and policy from the chain. */
   async function trustAnchor(roundId: Hex): Promise<TrustAnchor | null> {
@@ -61,5 +108,5 @@ export function pinnedClient(deployment: Deployment, rpc = PUBLIC_RPC) {
     };
   }
 
-  return { client, address, head, readRound, trustAnchor };
+  return { client, readRound, trustAnchor };
 }

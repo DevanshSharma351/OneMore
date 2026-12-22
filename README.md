@@ -19,6 +19,26 @@ Open the printed URL. Choose Isha’s or Zoya’s round to check Kabir’s recei
 
 With Foundry installed, run `npm run replay:base` to test all four withdrawals and the no-exit deadline against a local copy of the public rounds. It needs no signing keys or test ETH. The public records stay unchanged.
 
+## Use the student app and verifier
+
+| App | Hosted at | What it does |
+| --- | --- | --- |
+| [Independent verifier](apps/verifier) | [onemore-verify-aryan](https://onemore-verify-aryan.aruu13579.workers.dev) | Checks a receipt or a single shared fact, with no wallet or account |
+| [Student app](apps/student) | [onemore-student-aryan](https://onemore-student-aryan.aruu13579.workers.dev) | Holds a credential, shares one fact and gives up a waiver |
+
+The hosted copies currently read a **separate test contract**, `0xDE28c0a5F385F1baa32e89bFb0777e125C2c992c`, so they won't find the public development rounds above. To run both apps against the development contract, use two terminals:
+
+```sh
+npm run dev -w @onemore/verifier   # http://localhost:5173
+npm run dev -w @onemore/student    # http://localhost:5174
+```
+
+To check one fact, open **Check one fact** in the verifier and choose a round and a fund. The student opens the request, signs that one answer and sends it back. The verifier checks the signatures itself, against the issuer and policy stored on chain. The student's other three answers stay hidden.
+
+The student app needs a credential file. `npm run issue -- <label>` creates five fictional students, with their credential files in `.local/`. Those files contain disposable test keys: never commit or upload them. The coordinator then publishes the round as described in the [operator guide](docs/OPERATIONS.md).
+
+Both apps read public servers directly and switch to a backup if one fails. If none can be reached, they say **Unable to verify**. See the [hosting guide](docs/HOSTING.md) for builds, contract choice and security headers.
+
 ## Run the decision engine
 
 Use Node 24, npm 10 or later and [Foundry](https://getfoundry.sh/). The tested Foundry release is 1.7.1. The first Solidity build fetches the pinned 0.8.39 compiler.

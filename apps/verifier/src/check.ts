@@ -5,16 +5,15 @@ import '@onemore/ui/base.css';
 import '@onemore/ui/extra.css';
 import type { Hex } from 'viem';
 import { FUNDS, type FactPresentation, type PresentationRequest } from '@onemore/shared/protocol';
-import { createReceiptReader } from '@onemore/shared/reader';
 import { createRequest, FAILURES, verifyFact } from '@onemore/credentials';
 import { decodePresentation, encodeRequest } from '@onemore/credentials/codec';
-import { pinnedClient, PUBLIC_RPC } from '@onemore/ui/chain';
+import { pinnedClient, receiptReader } from '@onemore/ui/chain';
 import { el, explorerLink, facts, fundName, qr, short } from '@onemore/ui/labels';
 import { deployment, STUDENT_URL } from './config.ts';
 
 const view = document.querySelector<HTMLElement>('#view')!;
 const chain = pinnedClient(deployment);
-const readReceipt = createReceiptReader(deployment, PUBLIC_RPC);
+const readReceipt = receiptReader(deployment);
 const now = () => BigInt(Math.floor(Date.now() / 1000));
 
 // --- Requests this device issued. Only public values; nothing private is stored. ---

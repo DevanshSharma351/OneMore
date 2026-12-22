@@ -3,8 +3,8 @@ import '@onemore/ui/extra.css';
 import { BaseError, ContractFunctionRevertedError, type Hex } from 'viem';
 import { oneMoreAbi } from '@onemore/shared/abi';
 import { Phase, Status, type Receipt } from '@onemore/shared/protocol';
-import { createReceiptReader, isUnknownRound, receiptLink } from '@onemore/shared/reader';
-import { pinnedClient, PUBLIC_RPC } from '@onemore/ui/chain';
+import { isUnknownRound, receiptLink } from '@onemore/shared/reader';
+import { pinnedClient, receiptReader } from '@onemore/ui/chain';
 import {
   el,
   explanation,
@@ -21,7 +21,7 @@ import { addKit, holderFor, loadKits, parseKit, removeKit, type Kit } from './wa
 
 const view = document.querySelector<HTMLElement>('#view')!;
 const chain = pinnedClient(deployment);
-const readReceipt = createReceiptReader(deployment, PUBLIC_RPC);
+const readReceipt = receiptReader(deployment);
 const PENDING_TX = 'onemore.student.pendingTx';
 
 const REVERTS: Record<string, string> = {

@@ -1,12 +1,10 @@
 import '@onemore/ui/base.css';
 import '@onemore/ui/extra.css';
 import {
-  createReceiptHistoryReader,
-  createReceiptReader,
   parseReceiptLink,
 } from '@onemore/shared/reader';
 import { Phase, type Receipt, type ReceiptRef } from '@onemore/shared/protocol';
-import { PUBLIC_RPC } from '@onemore/ui/chain';
+import { historyReader, receiptReader } from '@onemore/ui/chain';
 import { el, explanation, explorerLink, facts, PHASES, statusLabel } from '@onemore/ui/labels';
 import { deployment } from './config.ts';
 
@@ -14,8 +12,8 @@ const result = document.querySelector<HTMLElement>('#result')!;
 const retry = document.querySelector<HTMLButtonElement>('#retry')!;
 const details = document.querySelector<HTMLDetailsElement>('#details')!;
 const refs = document.querySelector<HTMLDListElement>('#refs')!;
-const readReceipt = createReceiptReader(deployment, PUBLIC_RPC);
-const readHistory = createReceiptHistoryReader(deployment, PUBLIC_RPC);
+const readReceipt = receiptReader(deployment);
+const readHistory = historyReader(deployment);
 
 function render(receipt: Receipt) {
   if (!receipt.included) {

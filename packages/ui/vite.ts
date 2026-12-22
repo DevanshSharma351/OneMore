@@ -1,15 +1,36 @@
 /** Build-time guard rails for B's two static sites. Used only by vite.config.ts. */
+import { readFileSync } from 'node:fs';
+import { fileURLToPath } from 'node:url';
 import { loadEnv, type Plugin } from 'vite';
+import { PUBLIC_RPCS } from './src/rpc.ts';
 
-const RPC_ORIGIN = 'https://sepolia.base.org';
+const RECORDS = new URL('../shared/deployments/84532/', import.meta.url);
+const CONTRACT_IMPORT = '@onemore/shared/base-sepolia.json';
 
-/** Strict CSP: our own scripts and styles only, and reads from the pinned public RPC. */
+/** ONEMORE_DEPLOYMENT=pitch pins A's separate pitch contract. Unset means development. */
+function pinnedContract(): { file: string; address: string; name: string } {
+  const name = process.env.ONEMORE_DEPLOYMENT || 'development';
+  if (name !== 'development' && name !== 'pitch')
+    throw new Error('ONEMORE_DEPLOYMENT must be "development" or "pitch".');
+  const file = fileURLToPath(new URL(name === 'pitch' ? 'pitch/contract.json' : 'contract.json', RECORDS));
+  let record: { chainId?: number; contractAddress?: string };
+  try {
+    record = JSON.parse(readFileSync(file, 'utf8'));
+  } catch {
+    throw new Error(`No readable ${name} contract record at ${file}.`);
+  }
+  if (record.chainId !== 84532 || !/^0x[0-9a-f]{40}$/i.test(record.contractAddress ?? ''))
+    throw new Error(`${file} is not a Base Sepolia deployment record.`);
+  return { file, address: record.contractAddress!, name };
+}
+
+/** Strict CSP: our own scripts and styles only, and reads from the listed public RPCs. */
 export const CSP = [
   "default-src 'none'",
   "script-src 'self'",
   "style-src 'self'",
   "img-src 'self' data:",
-  'connect-src ' + RPC_ORIGIN,
+  'connect-src ' + PUBLIC_RPCS.join(' '),
   "form-action 'self'",
   "base-uri 'none'",
   "frame-ancestors 'none'",
@@ -39,8 +60,16 @@ function headerMap(): Record<string, string> {
  * `vite build --mode rehearsal` skips that check for a localhost rehearsal build.
  */
 export function hostedApp(peerVar: 'VITE_STUDENT_URL' | 'VITE_VERIFIER_URL'): Plugin {
+  const contract = pinnedContract();
   return {
     name: 'onemore-hosted-app',
+    enforce: 'pre',
+    resolveId(id) {
+      return id === CONTRACT_IMPORT ? contract.file : null;
+    },
+    configResolved(config) {
+      config.logger.info(`Contract: ${contract.address} (${contract.name})`);
+    },
     config(_, { command, mode }) {
       // `vite preview` sends the same headers the static host will, so the CSP is tested locally.
       const preview = { preview: { headers: headerMap() } };
