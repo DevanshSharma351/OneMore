@@ -17,5 +17,5 @@
     "skipLibCheck": true,
     "noEmit": true
   },
-  "include": ["packages/matcher/**/*.ts", "packages/shared/src/**/*.ts", "scripts/deploy/**/*.ts", "scripts/round/**/*.ts", "scripts/test/**/*.ts"]
+  "include": ["packages/matcher/**/*.ts", "packages/credentials/**/*.ts", "scripts/issuer/**/*.ts", "packages/shared/src/**/*.ts", "scripts/deploy/**/*.ts", "scripts/round/**/*.ts", "scripts/test/**/*.ts"]
 }

@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="theme-color" content="#f5f5ef" />
+    <meta name="referrer" content="no-referrer" />
+    <title>OneMore · Independent verifier</title>
+    <script type="module" src="/src/receipt.ts"></script>
+  </head>
+  <body>
+    <header>
+      <a class="brand" href="/" aria-label="OneMore verifier home">
+        <svg aria-hidden="true" viewBox="0 0 40 40" width="36" height="36" fill="none">
+          <rect width="40" height="40" rx="12" fill="currentColor" />
+          <path d="M11 26V14H17V26M23 26V14H29V26" stroke="#c3fa9c" stroke-width="4" stroke-linejoin="round" stroke-linecap="round" />
+          <path d="M17 20H23" stroke="white" stroke-width="4" /></svg
+        >OneMore
+      </a>
+      <span class="environment">Base Sepolia · test</span>
+    </header>
+    <main>
+      <section class="home" id="home" hidden>
+        <p class="eyebrow">Independent verifier</p>
+        <h1>Check a decision yourself</h1>
+        <p class="intro">
+          Scan a receipt QR to read the recorded result straight from Base Sepolia. No wallet, no
+          college server.
+        </p>
+        <form id="lookup" class="paper stack lookup">
+          <label>Receipt link<input name="link" type="url" required placeholder="https://…?roundId=0x…&amp;applicationId=0x…" /></label>
+          <button type="submit">Open receipt</button>
+        </form>
+        <p class="hint more"><a href="/check/" class="underline">Check one fact a student shares →</a></p>
+      </section>
+      <article id="receipt" hidden>
+        <a href="/" class="back">← Verifier</a>
+        <section class="paper">
+          <div id="result" role="status" aria-live="polite">
+            <p class="eyebrow">Application receipt</p>
+            <h1>Checking the chain…</h1>
+          </div>
+          <button id="retry" type="button" disabled>Check again</button>
+        </section>
+        <details id="details" hidden>
+          <summary>Receipt details</summary>
+          <dl id="refs"></dl>
+        </details>
+      </article>
+      <noscript>Enable JavaScript to check a live receipt.</noscript>
+    </main>
+    <footer>Reads Base Sepolia directly <span aria-hidden="true">/</span> Fictional applications</footer>
+  </body>
+</html>

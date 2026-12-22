@@ -1,0 +1,124 @@
+/* Additions for B's apps on top of A's preview styles (base.css). */
+.notice {
+  border-radius: 14px;
+  padding: 14px 16px;
+  margin: 18px 0 0;
+  font-size: 15px;
+  background: #fff7e8;
+  color: #6b4510;
+  border: 1px solid #f1dcb5;
+}
+.notice.ok {
+  background: var(--mint);
+  color: var(--ink);
+  border-color: #c7e4bd;
+}
+.notice.bad {
+  background: #fdecea;
+  color: #7c2119;
+  border-color: #f3c6c0;
+}
+.stack {
+  display: grid;
+  gap: 18px;
+}
+label {
+  display: grid;
+  gap: 6px;
+  font-weight: 600;
+  font-size: 15px;
+}
+input,
+select,
+textarea {
+  font: inherit;
+  padding: 12px;
+  border-radius: 12px;
+  border: 1px solid var(--line);
+  background: #fff;
+  color: var(--ink);
+  width: 100%;
+}
+textarea {
+  min-height: 110px;
+  font: 13px/1.5 ui-monospace, monospace;
+}
+button.secondary {
+  background: #fff;
+  color: var(--ink);
+  border: 1px solid var(--ink);
+}
+button.secondary:hover {
+  background: var(--mint);
+}
+button.danger {
+  background: #8a2a1f;
+}
+.share {
+  border: 2px solid var(--ink);
+  border-radius: 16px;
+  padding: 16px;
+  margin: 18px 0;
+}
+.share strong {
+  display: block;
+  font-size: 22px;
+  letter-spacing: -0.02em;
+}
+.hidden-list {
+  margin: 8px 0 0;
+  padding-left: 18px;
+  color: var(--muted);
+  font-size: 14px;
+}
+.mono {
+  font: 13px/1.55 ui-monospace, monospace;
+  overflow-wrap: anywhere;
+}
+.steps {
+  list-style: none;
+  padding: 0;
+  margin: 18px 0 0;
+  display: grid;
+  gap: 8px;
+  font-size: 15px;
+}
+.steps li::before {
+  content: '○ ';
+  color: var(--muted);
+}
+.steps li.done::before {
+  content: '● ';
+  color: #17614b;
+}
+.steps li.now {
+  font-weight: 650;
+}
+.link-out {
+  display: block;
+  text-align: center;
+  margin-top: 12px;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  overflow-wrap: anywhere;
+}
+@media (max-width: 560px) {
+  /* Unlike A's round list, B's QR codes are the point of the screen. */
+  .qr {
+    display: block;
+  }
+}
+.lookup {
+  margin-top: 28px;
+  text-align: left;
+}
+.more {
+  margin-top: 22px;
+}
+.underline {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+[hidden] {
+  display: none !important;
+}
