@@ -5,7 +5,7 @@ import { FUNDS, type PresentationRequest } from '@onemore/shared/protocol';
 import { presentFact, MAX_REQUEST_TTL } from '@onemore/credentials';
 import { decodeRequest, encodePresentation } from '@onemore/credentials/codec';
 import { el, fundName, qr } from '@onemore/ui/labels';
-import { VERIFIER_URL } from './config.ts';
+
 import { holderFor, loadKits, type Kit } from './wallet.ts';
 
 const view = document.querySelector<HTMLElement>('#view')!;
@@ -32,10 +32,10 @@ function start() {
       throw new Error();
     request = decodeRequest(params.get('request') ?? '');
     fund = Number(params.get('fund'));
-    if (request.audience !== VERIFIER_URL.origin || request.expiresAt > now() + MAX_REQUEST_TTL)
+    if (request.audience !== location.origin || request.expiresAt > now() + MAX_REQUEST_TTL)
       throw new Error();
   } catch {
-    return fail('Not a valid request', 'Scan a fresh QR from ' + VERIFIER_URL.origin + '.');
+    return fail('Not a valid request', 'Scan a fresh QR from ' + location.origin + '.');
   }
   if (now() >= request.expiresAt)
     return fail('Request expired', 'Ask the verifier to start a new check.');

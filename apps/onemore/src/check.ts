@@ -9,7 +9,7 @@ import { createRequest, FAILURES, verifyFact } from '@onemore/credentials';
 import { decodePresentation, encodeRequest } from '@onemore/credentials/codec';
 import { pinnedClient, registrationReader } from '@onemore/ui/chain';
 import { el, explorerLink, facts, fundName, qr, short } from '@onemore/ui/labels';
-import { deployment, STUDENT_URL } from './config.ts';
+import { deployment } from './config.ts';
 
 const view = document.querySelector<HTMLElement>('#view')!;
 const chain = pinnedClient(deployment);
@@ -127,7 +127,7 @@ function askForm(prefill?: { roundId?: string | null }) {
 
 // --- Step 2: show the request to the student. ---
 function showRequest(request: PresentationRequest, roundId: Hex, fund: number) {
-  const link = new URL('present/', STUDENT_URL);
+  const link = new URL('/present/', location.origin);
   link.searchParams.set('request', encodeRequest(request));
   link.searchParams.set('round', roundId);
   link.searchParams.set('fund', String(fund));

@@ -182,7 +182,7 @@ if (location.search || location.hash) {
   ) {
     const box = document.querySelector<HTMLElement>('#sample')!;
     const link = el('a', 'Try a live fictional receipt →', 'underline');
-    link.href = receiptLink(new URL(location.origin), {
+    link.href = receiptLink(new URL('/receipt/',location.origin), {
       roundId: sample.roundId as `0x${string}`,
       applicationId: sample.sampleApplicationId as `0x${string}`,
     }).href;
@@ -195,7 +195,7 @@ if (location.search || location.hash) {
     const input = (e.target as HTMLFormElement).elements.namedItem('link') as HTMLInputElement;
     try {
       const ref = parseReceiptLink(new URL(input.value.trim()));
-      // Only the two IDs carry over; the origin is always this verifier.
+      // Use only the two IDs from pasted links.
       const here = new URL(location.origin + location.pathname);
       here.searchParams.set('roundId', ref.roundId);
       here.searchParams.set('applicationId', ref.applicationId);

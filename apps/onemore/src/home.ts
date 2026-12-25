@@ -17,7 +17,7 @@ import {
   short,
   statusLabel,
 } from '@onemore/ui/labels';
-import { deployment, VERIFIER_URL } from './config.ts';
+import { deployment, receiptBase } from './config.ts';
 import { addKit, holderFor, loadKits, parseKit, removeKit, type Kit } from './wallet.ts';
 
 const view = document.querySelector<HTMLElement>('#view')!;
@@ -105,7 +105,7 @@ function importScreen(message?: string) {
 async function kitScreen(kit: Kit, all: Kit[]) {
   const c = kit.bundle.credential;
   const ref = { roundId: c.roundId, applicationId: c.applicationId };
-  const receiptUrl = receiptLink(VERIFIER_URL, ref);
+  const receiptUrl = receiptLink(receiptBase, ref);
   const status = el('div', '', '');
   status.setAttribute('aria-live', 'polite');
   const actions = el('div', '', 'stack');

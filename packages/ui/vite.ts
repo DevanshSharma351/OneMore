@@ -1,7 +1,7 @@
-/** Build-time guard rails for B's two static sites. Used only by vite.config.ts. */
+/** Build-time guard rails for OneMore. Used only by vite.config.ts. */
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
-import { loadEnv, type Plugin } from 'vite';
+import { type Plugin } from 'vite';
 import { deploymentSchema } from '../../scripts/round/input.ts';
 import { PUBLIC_RPCS } from './src/rpc.ts';
 
@@ -59,12 +59,7 @@ function headerMap(): Record<string, string> {
   );
 }
 
-/**
- * @param peerVar the env var naming the other app's public URL (e.g. VITE_STUDENT_URL).
- * A production build fails unless it is an https origin, so no deployed page links to localhost.
- * `vite build --mode rehearsal` skips that check for a localhost rehearsal build.
- */
-export function hostedApp(peerVar: 'VITE_STUDENT_URL' | 'VITE_VERIFIER_URL'): Plugin {
+export function hostedApp(): Plugin {
   const contract = pinnedContract();
   return {
     name: 'onemore-hosted-app',
@@ -75,29 +70,8 @@ export function hostedApp(peerVar: 'VITE_STUDENT_URL' | 'VITE_VERIFIER_URL'): Pl
     configResolved(config) {
       config.logger.info(`Contract: ${contract.address} (${contract.name})`);
     },
-    config(_, { command, mode }) {
-      // `vite preview` sends the same headers the static host will, so the CSP is tested locally.
-      const preview = { preview: { headers: headerMap() } };
-      if (command !== 'build' || mode === 'rehearsal') return preview;
-      const env = loadEnv(mode, process.cwd(), 'VITE_');
-      const value = env[peerVar];
-      let url: URL;
-      try {
-        url = new URL(value ?? '');
-      } catch {
-        throw new Error(`${peerVar} must be set to the other app's https URL for a hosted build.`);
-      }
-      if (
-        url.protocol !== 'https:' ||
-        url.username ||
-        url.password ||
-        url.pathname !== '/' ||
-        url.search ||
-        url.hash ||
-        ['localhost', '127.0.0.1', '[::1]'].includes(url.hostname)
-      )
-        throw new Error(`${peerVar} must be a bare https origin such as https://name.netlify.app/`);
-      return preview;
+    config() {
+      return { preview: { headers: headerMap() } };
     },
     generateBundle(_, bundle) {
       for (const [file, chunk] of Object.entries(bundle)) {

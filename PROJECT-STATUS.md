@@ -4,10 +4,10 @@
 
 Use `git fetch origin` and branch from `origin/main`. Both developers update this file at each handoff, after a deployment and when a blocker changes. Record the commit, test or public transaction and the next owner. Keep keys, kits, private inputs and unpublished recordings out of Git.
 
-## In progress · release handoff
+## In progress · unified application
 
-- A → B · Both development builds are ready. Run `npm run build:sites` from main and follow [the paired upload instructions](docs/HOSTING.md). The code is on GitHub. The two Worker deployments are separate.
-- B · Hosting needs an update. Both live Workers returned HTTP 200 but served a different contract (`0xDE28…992c`) and only one RPC. The repo uses [development](docs/DEPLOYMENT.md) at `0xCd83…6E7B`. Public sample links cannot work across those contracts. On 25 Dec, `npm run verify:sites` flagged both home pages. Rerun it after upload and record the result here.
+- A · Consolidate wallet, public receipt, and verification into one build. Preserve old QR links and isolate the public reader from wallet code.
+- B · Hold the old two-site upload. The legacy Workers point to a different contract. Use the unified build after browser checks.
 
 ## Done
 
