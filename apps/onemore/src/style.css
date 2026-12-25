@@ -686,11 +686,21 @@ dialog p {
     font-size: 13px;
     padding: 8px 12px;
   }
+  /* Leave the tab bar its own space, including when the keyboard is visible. */
   html {
-    scroll-padding-bottom: 110px;
+    overflow: hidden;
   }
   body {
-    padding-bottom: calc(84px + env(safe-area-inset-bottom));
+    min-height: 0;
+    height: calc(100dvh - 86px - env(safe-area-inset-bottom));
+    overflow-y: auto;
+    scroll-padding-block: 16px;
+  }
+  body > * {
+    flex-shrink: 0;
+  }
+  main {
+    flex-basis: auto;
   }
   main {
     padding-block: 28px;
@@ -896,9 +906,6 @@ dialog p {
     font-size: 12px;
   }
 }
-@view-transition {
-  navigation: auto;
-}
 @keyframes rise {
   from {
     opacity: 0;
@@ -1001,9 +1008,7 @@ dialog p {
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,
-  *::after,
-  ::view-transition-old(root),
-  ::view-transition-new(root) {
+  *::after {
     animation: none !important;
     transition: none !important;
   }

@@ -56,19 +56,37 @@ function revertMessage(error: unknown): string {
 }
 
 // ---------- Import ----------
-function importScreen(message?: string) {
+function importScreen() {
   const file = el('input');
   file.type = 'file';
   file.accept = 'application/json,.json';
   const paste = el('textarea');
   paste.placeholder = 'Or paste the kit JSON';
+  paste.setAttribute('aria-label', 'Student kit JSON');
+  paste.autocomplete = 'off';
+  paste.spellcheck = false;
+  paste.oninput = () => {
+    if (paste.value) file.value = '';
+  };
+  file.onchange = () => {
+    if (file.files?.length) paste.value = '';
+  };
   const go = el('button', 'Add credential');
   const fileLabel = el('label', 'Student kit file');
   fileLabel.append(file);
-  const status = el('p', message ?? '', message ? 'notice bad' : '');
+  const status = el('p');
+  const cancel = el('a', '', 'link-out');
+  if (loadKits().length) {
+    cancel.href = '/wallet/';
+    cancel.textContent = 'Return to wallet';
+  } else {
+    cancel.href = '/receipt/';
+    cancel.textContent = 'No kit? Check a sample receipt →';
+  }
   go.onclick = async () => {
     try {
       const text = file.files?.[0] ? await file.files[0].text() : paste.value;
+      if (text.length > 100000) throw new Error('This file is too large for a student kit.');
       const kit = parseKit(text);
       addKit(kit);
       localStorage.setItem('onemore.student.active', kit.bundle.credential.applicationId);
@@ -91,13 +109,14 @@ function importScreen(message?: string) {
     ),
     el(
       'p',
-      'Demo only: kits contain a fictional applicant and a testnet-only key. Never use a real wallet key here.',
+      'Use a fictional student kit with a test key. Never enter a real wallet key.',
       'notice',
     ),
     fileLabel,
     paste,
     go,
     status,
+    cancel,
   );
 }
 
@@ -106,7 +125,7 @@ async function kitScreen(kit: Kit, all: Kit[]) {
   const c = kit.bundle.credential;
   const ref = { roundId: c.roundId, applicationId: c.applicationId };
   const receiptUrl = receiptLink(receiptBase, ref);
-  const status = el('div', '', '');
+  const status = el('div', '', 'stack');
   status.setAttribute('aria-live', 'polite');
   const actions = el('div', '', 'stack');
 
@@ -164,7 +183,7 @@ async function kitScreen(kit: Kit, all: Kit[]) {
   }
   const add = el('button', 'Add another credential', 'secondary');
   add.onclick = () => importScreen();
-  const remove = el('button', 'Remove from this phone', 'secondary');
+  const remove = el('button', 'Remove from this browser', 'secondary');
   remove.onclick = () => {
     if (
       confirm(
@@ -180,13 +199,17 @@ async function kitScreen(kit: Kit, all: Kit[]) {
 
   const qrBox = el('details');
   qrBox.append(el('summary', 'Show receipt QR for anyone to check'), qr(receiptUrl.href));
-  const open = el('a', 'Open in the independent verifier', 'link-out');
+  const open = el('a', 'Open receipt', 'link-out');
   open.href = receiptUrl.href;
-  qrBox.append(open);
+  const ask = el('a', 'Verify eligibility', 'link-out');
+  ask.href = '/check/?round=' + ref.roundId;
+  const links = el('div', '', 'actions');
+  links.append(open, ask);
 
   view.replaceChildren(
     el('p', 'Student wallet · ' + kit.label, 'eyebrow'),
     status,
+    links,
     actions,
     qrBox,
     answers,

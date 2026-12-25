@@ -1,8 +1,9 @@
 import { icon } from './shell.ts';
 import { el } from '@onemore/ui/labels';
 import { decisionReader } from '@onemore/ui/chain';
-import { BENEFIT_INR, FUNDS, NO_FUND, Phase, type RoundManifest } from '@onemore/shared/protocol';
+import { BENEFIT_INR, FUNDS, NO_FUND, Phase } from '@onemore/shared/protocol';
 import { receiptLink, type DecisionReport } from '@onemore/shared/reader';
+import { roundLabel, rounds } from './rounds.ts';
 import { deployment, receiptBase } from './config.ts';
 
 // The verifier previously issued QR codes at the root.
@@ -38,24 +39,12 @@ function setup() {
     badge.append(icon('arrow'));
     tile.append(badge);
   });
-  const manifests = import.meta.glob<RoundManifest>(
-    '../../../packages/shared/deployments/84532/{dev-*,pitch/*}.json',
-    { eager: true, import: 'default' },
-  );
-  const rounds = Object.values(manifests).filter(
-    (m) =>
-      m.roundId &&
-      m.contractAddress === deployment.contractAddress &&
-      m.runtimeCodeHash === deployment.runtimeCodeHash,
-  );
   if (!rounds.length) return;
   const select = document.querySelector<HTMLSelectElement>('#round')!;
   const reload = document.querySelector<HTMLButtonElement>('#reload')!;
   const region = document.querySelector<HTMLElement>('#allocation')!;
   document.querySelector<HTMLElement>('.explorer')!.hidden = false;
-  rounds.forEach((_, i) =>
-    select.add(new Option('Demo round ' + String(i + 1).padStart(2, '0'), String(i))),
-  );
+  rounds.forEach((_, i) => select.add(new Option(roundLabel(i), String(i))));
   document.querySelector('.picker')!.append(icon('down'));
   reload.append(icon('refresh'));
   const read = decisionReader(deployment);

@@ -28,10 +28,7 @@
           /></label>
           <button type="submit">Open receipt</button>
         </form>
-        <p id="sample" class="hint more" hidden></p>
-        <p class="hint more">
-          <a href="/check/" class="underline">Check one fact a student shares →</a>
-        </p>
+        <div id="sample" class="samples" hidden></div>
       </section>
       <article id="receipt" hidden>
         <a href="/" class="back">← Overview</a>
@@ -46,6 +43,10 @@
           <summary>Why this result? Compare outcomes</summary>
           <div id="proof" role="status"></div>
         </details>
+        <div id="share" class="actions" hidden>
+          <button id="copy" type="button">Copy receipt link</button>
+          <a>Verify eligibility →</a>
+        </div>
         <details id="details" hidden>
           <summary>Receipt details</summary>
           <dl id="refs"></dl>

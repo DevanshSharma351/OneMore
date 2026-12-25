@@ -2,14 +2,16 @@ import './shell.ts';
 import './forms.css';
 import { parseReceiptLink, receiptLink } from '@onemore/shared/reader';
 import { Phase, type Receipt, type ReceiptRef } from '@onemore/shared/protocol';
-import sample from '../../../packages/shared/deployments/84532/dev-isha.json';
+import { rounds, sampleLink, roundLabel } from './rounds.ts';
 import { decisionPanel } from './decisions.ts';
 import { decisionReader, historyReader, receiptReader } from '@onemore/ui/chain';
 import { el, explanation, explorerLink, facts, PHASES, statusLabel } from '@onemore/ui/labels';
-import { deployment } from './config.ts';
+import { deployment, receiptBase } from './config.ts';
 
 const result = document.querySelector<HTMLElement>('#result')!;
 const retry = document.querySelector<HTMLButtonElement>('#retry')!;
+const share = document.querySelector<HTMLElement>('#share')!;
+const copy = document.querySelector<HTMLButtonElement>('#copy')!;
 const details = document.querySelector<HTMLDetailsElement>('#details')!;
 const refs = document.querySelector<HTMLDListElement>('#refs')!;
 const readReceipt = receiptReader(deployment);
@@ -117,6 +119,7 @@ async function refresh() {
   decision.open = false;
   decision.ontoggle = null;
   proof.replaceChildren();
+  share.hidden = true;
   details.hidden = true;
   details.open = false;
   details.ontoggle = null;
@@ -132,11 +135,17 @@ async function refresh() {
     prepareDecision(ref, receipt);
     prepareHistory(ref, receipt.phase);
     if (receipt.included) {
-      const ask = el('a', 'Ask about one fact in this round', 'link-out');
-      ask.href = '/check/?round=' + ref.roundId;
-      const entry = el('dd');
-      entry.append(ask);
-      refs.append(el('dt', 'Private verification'), entry);
+      share.hidden = false;
+      copy.textContent = 'Copy receipt link';
+      copy.onclick = async () => {
+        try {
+          await navigator.clipboard.writeText(receiptLink(receiptBase, ref).href);
+          copy.textContent = 'Link copied';
+        } catch {
+          copy.textContent = 'Copy the URL from your address bar';
+        }
+      };
+      share.querySelector('a')!.href = '/check/?round=' + ref.roundId;
     }
     for (const [k, v] of [
       ['Round', ref.roundId],
@@ -176,17 +185,14 @@ if (location.search || location.hash) {
   });
   void refresh();
 } else {
-  if (
-    deployment.contractAddress === sample.contractAddress &&
-    deployment.runtimeCodeHash === sample.runtimeCodeHash
-  ) {
+  if (rounds.length) {
     const box = document.querySelector<HTMLElement>('#sample')!;
-    const link = el('a', 'Try a live fictional receipt →', 'underline');
-    link.href = receiptLink(new URL('/receipt/', location.origin), {
-      roundId: sample.roundId as `0x${string}`,
-      applicationId: sample.sampleApplicationId as `0x${string}`,
-    }).href;
-    box.append(link);
+    box.append(el('span', 'Try a live sample receipt'));
+    rounds.forEach((round, index) => {
+      const a = el('a', roundLabel(index) + ' →');
+      a.href = sampleLink(round).href;
+      box.append(a);
+    });
     box.hidden = false;
   }
   document.querySelector<HTMLElement>('#home')!.hidden = false;
@@ -196,10 +202,7 @@ if (location.search || location.hash) {
     try {
       const ref = parseReceiptLink(new URL(input.value.trim()));
       // Use only the two IDs from pasted links.
-      const here = new URL(location.origin + location.pathname);
-      here.searchParams.set('roundId', ref.roundId);
-      here.searchParams.set('applicationId', ref.applicationId);
-      location.assign(here);
+      location.assign(receiptLink(receiptBase, ref));
     } catch {
       input.setCustomValidity('That is not a OneMore receipt link.');
       input.reportValidity();

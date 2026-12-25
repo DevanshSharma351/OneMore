@@ -9,6 +9,8 @@ import { createRequest, FAILURES, verifyFact } from '@onemore/credentials';
 import { decodePresentation, encodeRequest } from '@onemore/credentials/codec';
 import { pinnedClient, registrationReader } from '@onemore/ui/chain';
 import { el, explorerLink, facts, fundName, qr, short } from '@onemore/ui/labels';
+import { parseReceiptLink } from '@onemore/shared/reader';
+import { rounds, roundLabel } from './rounds.ts';
 import { deployment } from './config.ts';
 
 const view = document.querySelector<HTMLElement>('#view')!;
@@ -64,33 +66,58 @@ function askForm(prefill?: { roundId?: string | null }) {
   const round = el('input');
   round.name = 'round';
   round.required = true;
-  round.pattern = '0x[0-9a-fA-F]{64}';
-  round.placeholder = '0x…';
+  round.placeholder = 'Paste a receipt link or round ID';
+  round.autocomplete = 'off';
+  round.oninput = () => round.setCustomValidity('');
+  const choices = el('div', '', 'round-options');
+  rounds.forEach((sample, index) => {
+    const choice = el('button', roundLabel(index), 'text-button');
+    choice.type = 'button';
+    choice.onclick = () => {
+      round.value = sample.roundId;
+      round.setCustomValidity('');
+      round.focus();
+    };
+    choices.append(choice);
+  });
   round.value = prefill?.roundId ?? '';
   const fund = el('select');
   FUNDS.forEach((name, i) => fund.append(new Option(name, String(i))));
-  const roundLabel = el('label', 'Round ID');
-  roundLabel.append(round);
+  const field = el('label', 'Receipt or round ID');
+  field.append(round);
   const fundLabel = el('label', 'Ask whether the student qualifies for');
   fundLabel.append(fund);
   const go = el('button', 'Create request');
   go.type = 'submit';
-  form.append(roundLabel, fundLabel, go);
+  form.append(field);
+  if (rounds.length) form.append(choices);
+  form.append(fundLabel, go);
   view.replaceChildren(
     el('p', 'One-fact check', 'eyebrow'),
-    el('h1', 'Ask a student one question'),
+    el('h1', 'Verify eligibility'),
     el(
       'p',
-      'The student’s phone shares a single signed answer. You check it against the issuer recorded for this round on Base Sepolia.',
+      'Choose one waiver to ask about. The student reviews the request and shares a signed yes or no.',
       'intro',
     ),
     form,
   );
   form.onsubmit = async (e) => {
     e.preventDefault();
+    let roundId: Hex;
+    const input = round.value.trim();
+    try {
+      roundId = /^0x[0-9a-f]{64}$/i.test(input)
+        ? (input.toLowerCase() as Hex)
+        : parseReceiptLink(new URL(input)).roundId;
+    } catch {
+      round.setCustomValidity('Use a OneMore receipt link or a 32-byte round ID.');
+      round.reportValidity();
+      return;
+    }
     go.disabled = true;
     go.textContent = 'Checking the round…';
-    const roundId = round.value.toLowerCase() as Hex;
+
     const selectedFund = Number(fund.value);
     try {
       const anchor = await chain.trustAnchor(roundId);
@@ -135,6 +162,7 @@ function showRequest(request: PresentationRequest, roundId: Hex, fund: number) {
   open.href = link.href;
   const paste = el('textarea');
   paste.placeholder = 'Or paste the answer link the student sends back';
+  paste.setAttribute('aria-label', 'Answer link');
   const check = el('button', 'Check pasted answer', 'secondary');
   check.onclick = () => {
     try {
