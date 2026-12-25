@@ -1,5 +1,6 @@
 import { icon } from './shell.ts';
 import './explorer.css';
+import { savedList } from './saved.ts';
 import { el, fundName } from '@onemore/ui/labels';
 import { decisionReader } from '@onemore/ui/chain';
 import { BENEFIT_INR, FUNDS, NO_FUND, Phase } from '@onemore/shared/protocol';
@@ -16,6 +17,7 @@ if (
 else setup();
 
 function setup() {
+  savedList(document.querySelector('main')!);
   const guide = document.querySelector('dialog')!;
   const help = document.querySelector<HTMLButtonElement>('#help')!;
   const close = document.querySelector<HTMLButtonElement>('#close')!;

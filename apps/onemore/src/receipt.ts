@@ -1,13 +1,22 @@
-import './shell.ts';
+import { icon } from './shell.ts';
+import { savedList, saveControl } from './saved.ts';
 import './forms.css';
 import { parseReceiptLink, receiptLink } from '@onemore/shared/reader';
 import { Phase, type Receipt, type ReceiptRef } from '@onemore/shared/protocol';
 import { rounds, sampleLink, roundLabel } from './rounds.ts';
 import { decisionPanel } from './decisions.ts';
 import { decisionReader, historyReader, receiptReader } from '@onemore/ui/chain';
-import { el, explanation, explorerLink, facts, PHASES, statusLabel } from '@onemore/ui/labels';
+import { el, explanation, explorerLink, facts, qr, PHASES, statusLabel } from '@onemore/ui/labels';
 import { deployment, receiptBase } from './config.ts';
 
+const save = document.querySelector<HTMLButtonElement>('#save')!;
+const savedMessage = document.querySelector<HTMLElement>('#saved-message')!;
+const dialog = document.querySelector<HTMLDialogElement>('#code')!;
+const close = dialog.querySelector('button')!;
+close.append(icon('close'));
+close.onclick = () => dialog.close();
+const showQR = document.querySelector<HTMLButtonElement>('#show-qr')!;
+const send = document.querySelector<HTMLButtonElement>('#send')!;
 const result = document.querySelector<HTMLElement>('#result')!;
 const retry = document.querySelector<HTMLButtonElement>('#retry')!;
 const share = document.querySelector<HTMLElement>('#share')!;
@@ -119,7 +128,9 @@ async function refresh() {
   decision.open = false;
   decision.ontoggle = null;
   proof.replaceChildren();
-  share.hidden = true;
+  share.hidden = save.hidden = true;
+  savedMessage.textContent = '';
+  dialog.close();
   details.hidden = true;
   details.open = false;
   details.ontoggle = null;
@@ -135,11 +146,27 @@ async function refresh() {
     prepareDecision(ref, receipt);
     prepareHistory(ref, receipt.phase);
     if (receipt.included) {
-      share.hidden = false;
-      copy.textContent = 'Copy receipt link';
+      share.hidden = save.hidden = false;
+      if (!save.onclick) saveControl(save, savedMessage, ref);
+      const url = receiptLink(receiptBase, ref).href;
+      showQR.onclick = () => {
+        document.querySelector('#qr-image')!.replaceChildren(qr(url));
+        send.hidden = typeof navigator.share !== 'function';
+        send.textContent = 'Share link';
+        send.onclick = async () => {
+          try {
+            await navigator.share({ title: 'OneMore receipt', url });
+          } catch (e) {
+            if (!(e instanceof DOMException && e.name === 'AbortError'))
+              send.textContent = 'Sharing unavailable. Use Copy link.';
+          }
+        };
+        dialog.showModal();
+      };
+      copy.textContent = 'Copy link';
       copy.onclick = async () => {
         try {
-          await navigator.clipboard.writeText(receiptLink(receiptBase, ref).href);
+          await navigator.clipboard.writeText(url);
           copy.textContent = 'Link copied';
         } catch {
           copy.textContent = 'Copy the URL from your address bar';
@@ -185,6 +212,7 @@ if (location.search || location.hash) {
   });
   void refresh();
 } else {
+  savedList(document.querySelector('main')!);
   if (rounds.length) {
     const box = document.querySelector<HTMLElement>('#sample')!;
     box.append(el('span', 'Try a live sample receipt'));

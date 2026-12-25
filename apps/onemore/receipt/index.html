@@ -37,14 +37,19 @@
             <p class="eyebrow">Application receipt</p>
             <h1>Checking the chain…</h1>
           </div>
-          <button id="retry" type="button" disabled>Check again</button>
+          <div class="receipt-controls">
+            <button id="retry" type="button" disabled>Check again</button>
+            <button id="save" type="button" class="secondary" hidden></button>
+          </div>
+          <p id="saved-message" role="status" class="hint"></p>
         </section>
         <details id="decision" class="paper" hidden>
           <summary>Why this result? Compare outcomes</summary>
           <div id="proof" role="status"></div>
         </details>
         <div id="share" class="actions" hidden>
-          <button id="copy" type="button">Copy receipt link</button>
+          <button id="copy" type="button">Copy link</button>
+          <button id="show-qr" type="button">Share QR</button>
           <a>Verify eligibility →</a>
         </div>
         <details id="details" hidden>
@@ -52,6 +57,15 @@
           <dl id="refs"></dl>
         </details>
       </article>
+      <dialog class="paper" id="code" aria-labelledby="qr-title">
+        <div class="section-head">
+          <h2 id="qr-title">Share receipt</h2>
+          <button class="circle" aria-label="Close QR code"></button>
+        </div>
+        <p>Anyone with this link can check the public application and its history.</p>
+        <div id="qr-image"></div>
+        <button id="send" hidden>Share link</button>
+      </dialog>
       <noscript>Enable JavaScript to check a live receipt.</noscript>
     </main>
   </body>

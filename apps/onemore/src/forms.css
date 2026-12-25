@@ -230,7 +230,9 @@ textarea {
   height: auto;
   border: 15px solid white;
 }
-#retry {
+.receipt-controls {
+  display: flex;
+  gap: 10px;
   margin-top: 22px;
 }
 details {
@@ -408,5 +410,22 @@ details[open] {
   .actions > * {
     font-size: 13px;
     padding-inline: 8px;
+  }
+}
+#saved-message:not(:empty),
+#code p {
+  margin-top: 14px;
+  font-size: 14px;
+}
+#save[aria-pressed='true'] {
+  background: #ede8ff;
+  color: #5233bb;
+}
+#code .qr {
+  margin-top: 12px;
+}
+@media (max-width: 480px) {
+  .receipt-controls {
+    flex-direction: column;
   }
 }

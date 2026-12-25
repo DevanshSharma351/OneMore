@@ -1,0 +1,65 @@
+.saved {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin-bottom: 26px;
+}
+.saved h2 {
+  font-size: 17px;
+  margin-right: 6px;
+}
+.saved p {
+  font-size: 14px;
+  color: var(--secondary);
+}
+.saved p:empty {
+  display: none;
+}
+.bookmark {
+  display: flex;
+  align-items: center;
+  border-radius: 17px;
+  box-shadow: var(--shadow);
+  background: white;
+}
+.bookmark a {
+  font-size: 14px;
+  font-weight: 600;
+  padding: 10px 0 10px 16px;
+}
+.bookmark span {
+  font-size: 12px;
+  display: block;
+  font-weight: 400;
+  color: var(--secondary);
+}
+.bookmark button {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  color: var(--secondary);
+}
+.bookmark .icon {
+  width: 16px;
+  height: 16px;
+}
+.bookmark :hover {
+  color: var(--violet);
+}
+@media (max-width: 760px) {
+  .saved {
+    gap: 8px;
+  }
+  .saved h2 {
+    width: 100%;
+  }
+  .bookmark {
+    flex: 1;
+    justify-content: space-between;
+  }
+  .bookmark a {
+    white-space: nowrap;
+  }
+}
