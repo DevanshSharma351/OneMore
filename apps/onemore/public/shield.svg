@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 96 96" fill="none">
+<defs>
+<linearGradient id="a" x2=".5" y2="1"><stop stop-color="#b4ffe6"/><stop offset=".44" stop-color="#50dfb8"/><stop offset="1" stop-color="#00ae86"/></linearGradient>
+<filter id="s" x="-50%" y="-50%" width="200%" height="220%"><feDropShadow dx="0" dy="5" stdDeviation="4" flood-color="#007854" flood-opacity=".25"/></filter>
+<path id="shield" d="M48 10Q65 20 79 22Q84 23 82 41Q80 69 48 83Q16 69 14 41Q12 23 17 22Q31 20 48 10Z"/>
+</defs>
+<g transform="rotate(9 48 48)" filter="url(#s)">
+<use href="#shield" fill="#008b70" transform="translate(0 3)"/>
+<use href="#shield" fill="url(#a)" stroke="#b7ffe8" stroke-width="1.5"/>
+<path d="M48 17Q59 24 75 27Q76 59 48 76Q20 59 21 27Q35 24 48 17Z" fill="#0ab695" fill-opacity=".27" stroke="#d8fff3" stroke-opacity=".6" stroke-width="1.5"/>
+<path d="M35 45l9 9 17-19" stroke="#008c72" stroke-width="8" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M35 43l9 9 17-19" stroke="#fff" stroke-width="8" stroke-linecap="round" stroke-linejoin="round"/>
+</g></svg>

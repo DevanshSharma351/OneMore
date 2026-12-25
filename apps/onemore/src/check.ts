@@ -1,8 +1,8 @@
 /** One-fact check. The verifier asks, the student signs one answer, this device checks it.
  * The answer travels in the URL fragment, which browsers never send to the host.
  */
-import '@onemore/ui/base.css';
-import '@onemore/ui/extra.css';
+import './shell.ts';
+import './forms.css';
 import type { Hex } from 'viem';
 import { FUNDS, type FactPresentation, type PresentationRequest } from '@onemore/shared/protocol';
 import { createRequest, FAILURES, verifyFact } from '@onemore/credentials';

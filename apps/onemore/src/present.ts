@@ -1,6 +1,6 @@
 /** Answer one verifier request with exactly one signed answer. */
-import '@onemore/ui/base.css';
-import '@onemore/ui/extra.css';
+import './shell.ts';
+import './forms.css';
 import { FUNDS, type PresentationRequest } from '@onemore/shared/protocol';
 import { presentFact, MAX_REQUEST_TTL } from '@onemore/credentials';
 import { decodeRequest, encodePresentation } from '@onemore/credentials/codec';

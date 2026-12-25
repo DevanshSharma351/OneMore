@@ -1,13 +1,85 @@
 <!doctype html>
-<html lang="en"><head>
-<meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<meta name="referrer" content="no-referrer">
-<title>OneMore · Overview</title>
-<script type="module" src="/src/overview.ts"></script>
-</head><body>
-<header><b>OneMore</b></header>
-<main><section class="home"><h1>Overview</h1>
-<a class="round" href="/wallet/">Student wallet</a>
-<a class="round" href="/receipt/">Check a receipt</a>
-<a class="round" href="/check/">Verify eligibility</a>
-</section></main></body></html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="referrer" content="no-referrer" />
+    <link rel="icon" href="/mark.svg" />
+    <title>OneMore · Overview</title>
+    <script type="module" src="/src/overview.ts"></script>
+  </head>
+  <body>
+    <main class="wrap dashboard">
+      <div class="section-head">
+        <h1>Overview</h1>
+        <button id="help" class="text-button">How it works</button>
+      </div>
+      <section aria-label="Waiver tools" class="tools">
+        <a class="hero" href="/wallet/">
+          <img src="/wallet.svg" alt="" fetchpriority="high" />
+          <div>
+            <h2>Student wallet</h2>
+            <p>Manage your credentials, check your waiver status and share proof of eligibility.</p>
+            <span class="primary">Open wallet</span>
+          </div>
+        </a>
+        <a class="tile" href="/receipt/">
+          <img src="/receipt.svg" alt="" />
+          <div>
+            <h2>Check a receipt</h2>
+            <p>Look up a waiver decision.</p>
+          </div>
+        </a>
+        <a class="tile" href="/check/">
+          <img src="/shield.svg" alt="" />
+          <div>
+            <h2>Verify eligibility</h2>
+            <p>Request one signed answer.</p>
+          </div>
+        </a>
+      </section>
+      <section class="explorer" hidden>
+        <div class="section-head">
+          <h2>Waiver allocation</h2>
+          <div class="controls">
+            <label class="picker"><select aria-label="Demo round" id="round"></select></label>
+            <button
+              class="circle"
+              id="reload"
+              aria-label="Refresh round"
+              title="Refresh round"
+            ></button>
+          </div>
+        </div>
+        <div class="paper summary" id="allocation" aria-live="polite"></div>
+      </section>
+      <noscript>Enable JavaScript to use OneMore.</noscript>
+    </main>
+    <dialog aria-labelledby="guide-title" class="paper">
+      <div class="section-head">
+        <h2 id="guide-title">How OneMore works</h2>
+        <button id="close" class="circle" aria-label="Close guide"></button>
+      </div>
+      <h3>1. Add a credential</h3>
+      <p>
+        Import your fictional student kit into Wallet. Its test key stays in this browser. Never
+        import a real key.
+      </p>
+      <h3>2. Follow your decision</h3>
+      <p>
+        Open a receipt link to check the recorded result without a wallet. Each waiver covers
+        ₹25,000. Compare who would receive one if a recipient leaves.
+      </p>
+      <h3>3. Share one answer</h3>
+      <p>
+        Choose Verify to request a single fact. The holder reviews and signs it. The answer expires
+        in five minutes. Facts published at registration remain public.
+      </p>
+      <h3>4. Release a waiver</h3>
+      <p>
+        A recipient can withdraw once before the deadline. This is final. Reopen the original
+        receipt to see the updated decision.
+      </p>
+    </dialog>
+  </body>
+</html>

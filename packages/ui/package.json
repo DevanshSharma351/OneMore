@@ -4,9 +4,7 @@
   "type": "module",
   "exports": {
     "./labels": "./src/labels.ts",
-    "./chain": "./src/chain.ts",
-    "./base.css": "./src/base.css",
-    "./extra.css": "./src/extra.css"
+    "./chain": "./src/chain.ts"
   },
   "dependencies": {
     "qrcode-generator": "2.0.4"

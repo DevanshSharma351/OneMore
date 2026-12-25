@@ -6,7 +6,7 @@ Use `git fetch origin` and branch from `origin/main`. Both developers update thi
 
 ## In progress · unified application
 
-- A · Consolidate wallet, public receipt, and verification into one build. Preserve old QR links and isolate the public reader from wallet code.
+- A · One build is running at localhost:5173. Checking wallet, receipt, and eligibility interactions on mobile and desktop.
 - B · Hold the old two-site upload. The legacy Workers point to a different contract. Use the unified build after browser checks.
 
 ## Done

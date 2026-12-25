@@ -1,5 +1,5 @@
-import '@onemore/ui/base.css';
-import '@onemore/ui/extra.css';
+import './shell.ts';
+import './forms.css';
 import { parseReceiptLink, receiptLink } from '@onemore/shared/reader';
 import { Phase, type Receipt, type ReceiptRef } from '@onemore/shared/protocol';
 import sample from '../../../packages/shared/deployments/84532/dev-isha.json';
@@ -182,7 +182,7 @@ if (location.search || location.hash) {
   ) {
     const box = document.querySelector<HTMLElement>('#sample')!;
     const link = el('a', 'Try a live fictional receipt →', 'underline');
-    link.href = receiptLink(new URL('/receipt/',location.origin), {
+    link.href = receiptLink(new URL('/receipt/', location.origin), {
       roundId: sample.roundId as `0x${string}`,
       applicationId: sample.sampleApplicationId as `0x${string}`,
     }).href;

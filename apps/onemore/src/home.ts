@@ -1,5 +1,5 @@
-import '@onemore/ui/base.css';
-import '@onemore/ui/extra.css';
+import './shell.ts';
+import './forms.css';
 import { BaseError, ContractFunctionRevertedError, type Hex } from 'viem';
 import { bundleDomain, credentialDigest } from '@onemore/credentials';
 import { oneMoreAbi } from '@onemore/shared/abi';
