@@ -71,7 +71,32 @@ export function hostedApp(): Plugin {
       config.logger.info(`Contract: ${contract.address} (${contract.name})`);
     },
     config() {
-      return { preview: { headers: headerMap() } };
+      return {
+        preview: { headers: headerMap() },
+        server: {
+          fs: {
+            deny: [
+              '.env',
+              '.env.*',
+              '*.{crt,pem,key,keystore}',
+              '**/.git/**',
+              '**/.local/**',
+              '**/*.holders.json',
+              '**/*.round.json',
+              '**/*.kits/**',
+            ],
+          },
+        },
+      };
+    },
+    transformIndexHtml() {
+      return [
+        {
+          tag: 'meta',
+          attrs: { name: 'onemore-contract', content: contract.address },
+          injectTo: 'head',
+        },
+      ];
     },
     generateBundle(_, bundle) {
       for (const [file, chunk] of Object.entries(bundle)) {

@@ -27,6 +27,17 @@ const dist = resolve('apps/onemore/dist');
 const files = readdirSync(dist, { recursive: true, encoding: 'utf8' }).filter((file) =>
   /\.(html|js|css|svg)$/.test(file),
 );
+for (const page of [
+  'index.html',
+  'check/index.html',
+  'wallet/index.html',
+  'receipt/index.html',
+  'present/index.html',
+]) {
+  const html = readFileSync(resolve(dist, page), 'utf8');
+  if (!html.includes('name="onemore-contract" content="' + deployment.contractAddress + '"'))
+    throw new Error('Wrong deployment in ' + page + '. Rebuild with npm run build:app.');
+}
 const code = files
   .filter((f) => f.endsWith('.js'))
   .map((file) => readFileSync(resolve(dist, file), 'utf8'))
