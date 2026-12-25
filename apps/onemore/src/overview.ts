@@ -1,9 +1,10 @@
 import { icon } from './shell.ts';
-import { el } from '@onemore/ui/labels';
+import './explorer.css';
+import { el, fundName } from '@onemore/ui/labels';
 import { decisionReader } from '@onemore/ui/chain';
 import { BENEFIT_INR, FUNDS, NO_FUND, Phase } from '@onemore/shared/protocol';
 import { receiptLink, type DecisionReport } from '@onemore/shared/reader';
-import { roundLabel, rounds } from './rounds.ts';
+import { demoNames, roundLabel, rounds } from './rounds.ts';
 import { deployment, receiptBase } from './config.ts';
 
 // The verifier previously issued QR codes at the root.
@@ -33,17 +34,20 @@ function setup() {
     )
       guide.close();
   };
-  document.querySelector('.hero .primary')!.append(icon('arrow'));
   document.querySelectorAll('.tile').forEach((tile) => {
     const badge = el('span', '', 'go');
     badge.append(icon('arrow'));
     tile.append(badge);
   });
-  if (!rounds.length) return;
   const select = document.querySelector<HTMLSelectElement>('#round')!;
   const reload = document.querySelector<HTMLButtonElement>('#reload')!;
   const region = document.querySelector<HTMLElement>('#allocation')!;
-  document.querySelector<HTMLElement>('.explorer')!.hidden = false;
+  if (!rounds.length) {
+    region.replaceChildren(el('p', 'Open your receipt to explore your round.'));
+    return;
+  }
+  document.querySelector<HTMLElement>('.picker')!.hidden = false;
+  reload.hidden = false;
   rounds.forEach((_, i) => select.add(new Option(roundLabel(i), String(i))));
   document.querySelector('.picker')!.append(icon('down'));
   reload.append(icon('refresh'));
@@ -59,7 +63,7 @@ function setup() {
     try {
       const report = await read(ref);
       if (id !== attempt) return;
-      render(region, report, receiptLink(receiptBase, ref));
+      render(region, report, receiptLink(receiptBase, ref), demoNames(m));
     } catch {
       if (id !== attempt) return;
       const retry = el('button', 'Try again', 'secondary');
@@ -83,51 +87,147 @@ function setup() {
   void refresh();
 }
 
-function render(region: HTMLElement, { current, receipt }: DecisionReport, href: URL) {
-  const count = current.funds.filter((f) => f !== NO_FUND).length;
+const money = (amount: number) => '₹' + amount.toLocaleString('en-IN');
+type Outcome = DecisionReport['current'];
+
+function render(region: HTMLElement, report: DecisionReport, href: URL, names?: string[]) {
+  const { receipt, lists, current } = report;
+  const opening = lists[0]!;
+  const person = (rank: number) => names?.[rank - 1] ?? 'Rank ' + rank;
+  const student = person(receipt.rank);
+  const story = el('div', '', 'story');
+  const art = el('img');
+  art.src = '/wallet.svg';
+  art.alt = '';
+  const context = el('span', '', 'context');
+  const heading = el('h2');
+  const why = el('p');
+  const options = el('div', '', 'scenarios');
+  options.setAttribute('role', 'group');
+  options.setAttribute('aria-label', 'Compare approved lists');
+  const bottom = el('div', '', 'round-footer');
+  const link = el('a', 'View rank ' + receipt.rank + ' receipt');
+  link.append(icon('arrow'));
+  link.href = href.href;
+  bottom.append(link, el('span', 'Read-only demo'));
+  story.append(
+    art,
+    context,
+    heading,
+    why,
+    el('strong', 'What if someone leaves?'),
+    options,
+    bottom,
+  );
+
+  const board = el('div', '', 'paper board');
+  const stats = el('div', '', 'stats');
   const ring = el('div', '', 'ring');
+  const number = el('strong');
+  const total = el('div', '', 'total');
+  const amount = el('strong');
+  const state = el('span', '', 'round-state');
+  total.append(el('span', 'Total allocated'), amount);
+  stats.append(ring, total, state);
   const funds = el('div', '', 'funds');
   const symbols = ['cap', 'code', 'building', 'sprout'] as const;
-  const money = (amount: number) => '₹' + amount.toLocaleString('en-IN');
-  FUNDS.forEach((name, f) => {
-    const rank = current.funds.indexOf(f);
+  const rows = FUNDS.map((name, f) => {
     const arc = el('span', '', 'arc fund-' + f);
-    if (rank === -1) arc.classList.add('empty');
     ring.append(arc);
-    const item = el('div', '', 'fund fund-' + f);
+    const row = el('div', '', 'fund fund-' + f);
     const badge = el('span', '', 'fund-icon');
     badge.append(icon(symbols[f]!));
-    const info = el('div');
-    info.append(
-      el('strong', name),
-      el('span', rank === -1 ? 'Unallocated' : money(BENEFIT_INR) + ' · Rank ' + (rank + 1)),
-    );
-    item.append(badge, info);
-    funds.append(item);
+    const owner = el('span', '', 'owner');
+    row.append(badge, el('strong', name), owner);
+    funds.append(row);
+    return { arc, owner };
   });
-  const number = el('strong', String(count));
-  number.append(el('small', ' / 4'));
   ring.append(number, el('span', 'Funded'));
-  const total = el('div', '', 'total');
-  const waiting = current.funds.filter(
-    (f, i) => f === NO_FUND && current.exitRank !== i + 1,
-  ).length;
-  total.append(
-    el('span', 'Total allocated'),
-    el('strong', money(count * BENEFIT_INR)),
-    el('span', (current.exitRank ? 4 : 5) + ' applicants · ' + waiting + ' waitlisted'),
-  );
-  const stats = el('div', '', 'stats');
-  stats.append(ring, total);
-  const bottom = el('div', '', 'round-footer');
-  const receiptLink = el('a', 'View rank ' + receipt.rank + ' receipt');
-  receiptLink.append(icon('arrow'));
-  receiptLink.href = href.href;
-  const state = el(
-    'span',
-    receipt.phase === Phase.Final ? 'Round final' : 'Round open',
-    'round-state',
-  );
-  bottom.append(state, receiptLink);
-  region.replaceChildren(stats, funds, bottom);
+  board.append(stats, funds);
+  const buttons = lists.map((list) => {
+    const name = list.exitRank ? person(list.exitRank) : 'Opening';
+    const button = el('button', name);
+    button.setAttribute('aria-label', list.exitRank ? name + ' leaves' : name);
+    button.onclick = () => show(list);
+    options.append(button);
+    return button;
+  });
+
+  function show(list: Outcome) {
+    const preview = list !== current;
+    const count = list.funds.filter((f) => f !== NO_FUND).length;
+    const index = receipt.rank - 1;
+    const fund = list.funds[index]!;
+    const shortage = list.shortages[index];
+    const left = list.exitRank === receipt.rank;
+    const funded = fund !== NO_FUND;
+    story.classList.toggle('awarded', funded);
+    context.textContent =
+      (preview ? 'Preview only' : 'Recorded') +
+      ' · Rank ' +
+      receipt.rank +
+      ' of ' +
+      list.funds.length;
+    heading.textContent =
+      student + (left ? ' withdrew' : funded ? ' gets ' + money(BENEFIT_INR) : ' is waitlisted');
+    if (left) {
+      why.textContent = 'A recipient who withdraws gives up their waiver permanently.';
+    } else if (shortage) {
+      const { ranks, available, excluded } = shortage;
+      if (
+        names &&
+        receipt.rank === 4 &&
+        opening.funds[4] === 3 &&
+        ranks.join() === '1,2,3,4' &&
+        excluded.join() === 'First-year'
+      ) {
+        why.textContent =
+          list.exitRank === 5
+            ? 'Zoya leaves the First-year fund unused. None of the four remaining students qualify for it.'
+            : 'The top four students compete for three waivers. Only Zoya can use the First-year fund.';
+      } else {
+        why.textContent =
+          'Ranks ' +
+          ranks.join(', ') +
+          ' can use at most ' +
+          available.length +
+          ' of the ' +
+          FUNDS.length +
+          ' funds. They are all ruled out for ' +
+          excluded.join(' and ') +
+          '.';
+      }
+    } else {
+      const moves = list.funds
+        .flatMap((f, i) =>
+          f !== NO_FUND && opening.funds[i] !== NO_FUND && f !== opening.funds[i]
+            ? [person(i + 1) + ' moves to ' + fundName(f)]
+            : [],
+        )
+        .reverse();
+      why.textContent =
+        [...moves, student + ' receives the ' + fundName(fund) + ' waiver'].join('. ') + '.';
+    }
+    buttons.forEach((b, i) => b.setAttribute('aria-pressed', String(list === lists[i])));
+    number.replaceChildren(String(count), el('small', ' / ' + FUNDS.length));
+    amount.textContent = money(count * BENEFIT_INR);
+    state.textContent = preview
+      ? 'Preview'
+      : receipt.phase === Phase.Final
+        ? 'Round final'
+        : 'Round open';
+    board.classList.toggle('preview', preview);
+    rows.forEach(({ arc, owner }, f) => {
+      const rank = list.funds.indexOf(f) + 1;
+      const start = opening.funds.indexOf(f) + 1;
+      arc.classList.toggle('empty', !rank);
+      const label = (r: number) => (r ? person(r) : 'Unassigned');
+      const name = el('span', label(rank));
+      owner.replaceChildren(name);
+      if (rank !== start) owner.prepend(el('span', label(start), 'previous'), icon('arrow'));
+      name.classList.toggle('changed', rank !== start && !!rank);
+    });
+  }
+  show(current);
+  region.replaceChildren(story, board);
 }

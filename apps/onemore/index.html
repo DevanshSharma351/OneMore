@@ -10,48 +10,50 @@
   </head>
   <body>
     <main class="wrap dashboard">
-      <div class="section-head">
-        <h1>Overview</h1>
-        <button id="help" class="text-button">How it works</button>
-      </div>
-      <section aria-label="Waiver tools" class="tools">
-        <a class="hero" href="/wallet/">
-          <img src="/wallet.svg" alt="" fetchpriority="high" />
-          <div>
-            <h2>Student wallet</h2>
-            <p>Manage your credentials, check your waiver status and share proof of eligibility.</p>
-            <span class="primary">Open wallet</span>
-          </div>
-        </a>
-        <a class="tile" href="/receipt/">
-          <img src="/receipt.svg" alt="" />
-          <div>
-            <h2>Check a receipt</h2>
-            <p>Look up a waiver decision.</p>
-          </div>
-        </a>
-        <a class="tile" href="/check/">
-          <img src="/shield.svg" alt="" />
-          <div>
-            <h2>Verify eligibility</h2>
-            <p>Request one signed answer.</p>
-          </div>
-        </a>
-      </section>
-      <section class="explorer" hidden>
+      <section class="explorer">
         <div class="section-head">
-          <h2>Waiver allocation</h2>
+          <h1>Waiver explorer</h1>
           <div class="controls">
-            <label class="picker"><select aria-label="Demo round" id="round"></select></label>
+            <button id="help" class="text-button">How it works</button>
+            <label class="picker" hidden
+              ><select aria-label="Demo round" id="round"></select
+            ></label>
             <button
               class="circle"
               id="reload"
               aria-label="Refresh round"
               title="Refresh round"
+              hidden
             ></button>
           </div>
         </div>
-        <div class="paper summary" id="allocation" aria-live="polite"></div>
+        <div class="summary" id="allocation" aria-live="polite"></div>
+      </section>
+      <section aria-labelledby="tools-title">
+        <h2 id="tools-title">Quick actions</h2>
+        <div class="tools">
+          <a class="tile" href="/wallet/">
+            <img src="/wallet.svg" alt="" />
+            <div>
+              <h3>Student wallet</h3>
+              <p>Manage credentials</p>
+            </div>
+          </a>
+          <a class="tile" href="/receipt/">
+            <img src="/receipt.svg" alt="" />
+            <div>
+              <h3>Check a receipt</h3>
+              <p>Find a decision</p>
+            </div>
+          </a>
+          <a class="tile" href="/check/">
+            <img src="/shield.svg" alt="" />
+            <div>
+              <h3>Verify eligibility</h3>
+              <p>Ask for one signed fact</p>
+            </div>
+          </a>
+        </div>
       </section>
       <noscript>Enable JavaScript to use OneMore.</noscript>
     </main>
@@ -60,6 +62,11 @@
         <h2 id="guide-title">How OneMore works</h2>
         <button id="close" class="circle" aria-label="Close guide"></button>
       </div>
+      <p>
+        Five fictional students compete for four tuition waivers. Choose a departure to see which
+        students could move between funds. Each comparison uses a list approved on Base Sepolia and
+        leaves the real round untouched.
+      </p>
       <h3>1. Add a credential</h3>
       <p>
         Import your fictional student kit into Wallet. Its test key stays in this browser. Never

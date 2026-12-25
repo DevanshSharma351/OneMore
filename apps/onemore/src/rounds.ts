@@ -14,6 +14,14 @@ export const rounds = Object.values(manifests).filter(
     m.runtimeCodeHash === deployment.runtimeCodeHash,
 );
 
+// The names in docs/PROTOCOL.md are story labels for these two examples only.
+export function demoNames(round: RoundManifest) {
+  const known = Object.entries(manifests).some(
+    ([path, m]) => /\/dev-(isha|zoya)\.json$/.test(path) && m.roundId === round.roundId,
+  );
+  return known ? ['Meera', 'Arjun', 'Isha', 'Kabir', 'Zoya'] : undefined;
+}
+
 export function roundLabel(index: number) {
   return 'Demo round ' + String(index + 1).padStart(2, '0');
 }

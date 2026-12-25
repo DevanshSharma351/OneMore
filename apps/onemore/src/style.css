@@ -121,7 +121,6 @@ footer,
 nav,
 nav a,
 .network,
-.primary,
 .tile,
 .go,
 .controls,
@@ -204,9 +203,6 @@ main {
   min-width: 0;
   padding-block: clamp(32px, 5.6vh, 64px) 44px;
 }
-.dashboard > .section-head {
-  margin-bottom: 28px;
-}
 .text-button,
 .circle,
 .picker,
@@ -236,62 +232,14 @@ main {
   background: #f4f4f7;
   box-shadow: none;
 }
-.tools {
-  display: grid;
-  grid-template-columns: 1.48fr 1fr;
-  grid-template-rows: repeat(2, minmax(145px, 1fr));
-  gap: 20px;
-}
 .paper,
 .tile,
-.hero {
+.story {
   background: white;
   border-radius: 29px;
   box-shadow: var(--shadow);
   min-width: 0;
 }
-.hero {
-  grid-row: span 2;
-  display: flex;
-  align-items: center;
-  position: relative;
-  isolation: isolate;
-  overflow: hidden;
-  padding: clamp(26px, 3vw, 46px);
-  background:
-    radial-gradient(ellipse at 84% 0%, #eee9ff, transparent 55%),
-    linear-gradient(117deg, #f0edff 1%, #e5dfff 49%, #c2b3ff);
-  box-shadow: inset 0 0 0 1px #7056cc12;
-}
-.hero > div {
-  width: 51%;
-}
-.hero img {
-  position: absolute;
-  width: 56%;
-  right: 0.5%;
-  top: 50%;
-  transform: translateY(-50%);
-  z-index: -1;
-  transition: transform 0.56s var(--spring);
-}
-.hero h2 {
-  font-size: clamp(28px, 2.7vw, 36px);
-}
-.hero p,
-.tile p {
-  font-size: 16px;
-  line-height: 1.45;
-  color: var(--secondary);
-  margin-top: 8px;
-}
-.hero p {
-  max-width: 253px;
-  color: #525068;
-  margin-top: 14px;
-  line-height: 1.55;
-}
-.primary,
 .paper button:not(.circle, .text-button) {
   justify-content: center;
   gap: 14px;
@@ -303,35 +251,6 @@ main {
   font-weight: 600;
   padding: 13px 23px;
   line-height: 1.35;
-}
-.primary {
-  margin-top: 32px;
-  width: fit-content;
-}
-.primary .icon {
-  width: 18px;
-}
-.tile {
-  padding: 22px clamp(18px, 2.2vw, 34px);
-  gap: clamp(12px, 1.45vw, 22px);
-}
-.tile img {
-  width: 21%;
-  max-width: 86px;
-  transition: transform 0.42s var(--spring);
-}
-.tile .go {
-  margin-left: auto;
-}
-.tile h2 {
-  font-size: clamp(21px, 1.9vw, 25px);
-}
-.tile p {
-  font-size: 15px;
-  margin-top: 6px;
-}
-.explorer {
-  margin-top: 38px;
 }
 .controls {
   gap: 10px;
@@ -354,25 +273,6 @@ main {
   position: absolute;
   right: 13px;
   width: 16px;
-}
-.summary {
-  margin-top: 18px;
-  padding: 32px 38px 0;
-  display: grid;
-  grid-template-columns: 43% 1fr;
-  min-height: 237px;
-  align-items: center;
-}
-.summary:not(:has(.stats)) {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 18px;
-  flex-direction: column;
-  padding: 32px;
-}
-.stats {
-  gap: clamp(18px, 2.4vw, 33px);
 }
 .ring {
   width: 128px;
@@ -435,28 +335,6 @@ main {
 .arc.empty {
   --color: var(--line);
 }
-.total,
-.fund > div {
-  display: grid;
-  color: var(--secondary);
-  font-size: 14px;
-}
-.total strong {
-  color: var(--ink);
-  font-size: clamp(27px, 2.6vw, 36px);
-  letter-spacing: -0.046em;
-  margin: 2px 0;
-}
-.funds {
-  padding-left: clamp(28px, 4vw, 62px);
-  border-left: 1px solid var(--line);
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 24px 20px;
-}
-.fund {
-  gap: 13px;
-}
 .fund-icon {
   justify-content: center;
   width: 46px;
@@ -469,19 +347,6 @@ main {
 .fund-icon .icon {
   width: 24px;
   height: 24px;
-}
-.fund strong {
-  font-size: 16px;
-  color: var(--ink);
-  letter-spacing: -0.024em;
-}
-.round-footer {
-  grid-column: 1/-1;
-  margin-top: 27px;
-  padding-block: 17px;
-  border-top: 1px solid var(--line);
-  font-size: 14px;
-  font-weight: 550;
 }
 .round-footer a {
   color: var(--violet);
@@ -537,49 +402,6 @@ dialog p {
   nav a {
     padding-inline: 13px;
   }
-  .tools {
-    grid-template-columns: 1.38fr 1fr;
-    grid-template-rows: repeat(2, minmax(131px, 1fr));
-    gap: 16px;
-  }
-  .tile {
-    padding: 16px;
-    gap: 12px;
-  }
-  .tile .go {
-    height: 33px;
-    width: 33px;
-  }
-  .tile img {
-    width: 20%;
-  }
-  .hero p {
-    font-size: 15px;
-  }
-  .summary {
-    padding: 28px 27px 0;
-    grid-template-columns: 41% 1fr;
-    min-height: 218px;
-  }
-  .ring {
-    width: 108px;
-  }
-  .fund-icon {
-    width: 39px;
-    height: 39px;
-    border-radius: 13px;
-  }
-  .fund {
-    gap: 10px;
-  }
-  .fund > div,
-  .total {
-    font-size: 13px;
-  }
-  .funds {
-    padding-left: 24px;
-    gap: 23px 12px;
-  }
 }
 @media (max-width: 870px) {
   .network {
@@ -596,50 +418,6 @@ dialog p {
   nav a {
     font-size: 13px;
     padding-inline: 10px;
-  }
-  .hero {
-    padding: 25px;
-  }
-  .hero img {
-    width: 52%;
-    right: -2%;
-  }
-  .hero > div {
-    width: 55%;
-  }
-  .tile p {
-    font-size: 14px;
-  }
-  .tile img {
-    width: 56px;
-  }
-  .tile h2 {
-    font-size: 19px;
-  }
-  .summary {
-    grid-template-columns: 40% 1fr;
-    padding: 24px 22px 0;
-  }
-  .ring {
-    width: 94px;
-  }
-  .ring strong {
-    font-size: 24px;
-  }
-  .funds {
-    padding-left: 18px;
-  }
-  .fund > div {
-    font-size: 12px;
-  }
-  .fund strong {
-    font-size: 15px;
-  }
-  .stats {
-    gap: 16px;
-  }
-  .total span {
-    font-size: 12px;
   }
 }
 @media (max-width: 760px) {
@@ -705,9 +483,6 @@ dialog p {
   main {
     padding-block: 28px;
   }
-  .dashboard > .section-head {
-    margin-bottom: 19px;
-  }
   .section-head {
     gap: 6px;
   }
@@ -716,194 +491,10 @@ dialog p {
     padding: 10px 12px;
     gap: 6px;
   }
-  .tools {
-    display: flex;
-    flex-direction: column;
-    gap: 12px;
-  }
-  .hero,
-  .tile,
-  .paper {
-    border-radius: 23px;
-  }
-  .hero {
-    padding: 28px 24px;
-    min-height: 221px;
-  }
-  .hero h2 {
-    font-size: clamp(22px, 6.35vw, 30px);
-  }
-  .hero img {
-    width: 48%;
-    right: -1.5%;
-  }
-  .hero > div {
-    width: 57%;
-  }
-  .hero p {
-    margin-top: 10px;
-    font-size: 14px;
-    line-height: 1.4;
-  }
-  .primary {
-    margin-top: 22px;
-    min-height: 44px;
-    font-size: 14px;
-    padding: 10px 17px;
-    gap: 9px;
-  }
-  .tile {
-    gap: 16px;
-    padding: 16px 20px 16px 15px;
-  }
-  .tile p {
-    margin-top: 4px;
-    font-size: 14px;
-  }
-  .tile h2 {
-    font-size: 20px;
-  }
-  .explorer {
-    margin-top: 29px;
-  }
-  .section-head h2 {
-    font-size: 22px;
-  }
-  .controls {
-    gap: 6px;
-  }
-  .circle,
-  .picker select {
-    height: 38px;
-  }
-  .circle {
-    width: 38px;
-  }
-  .picker select {
-    font-size: 12px;
-    padding-inline: 11px 27px;
-  }
-  .picker .icon {
-    width: 14px;
-    right: 9px;
-  }
-  .summary {
-    grid-template-columns: 1fr;
-    min-height: 315px;
-    margin-top: 14px;
-    padding: 24px 21px 0;
-  }
-  .stats {
-    gap: 24px;
-    justify-content: center;
-    padding-bottom: 21px;
-  }
-  .ring {
-    width: 96px;
-  }
-  .total span {
-    font-size: 13px;
-  }
-  .total strong {
-    font-size: 28px;
-  }
-  .funds {
-    border-left: 0;
-    border-top: 1px solid var(--line);
-    padding: 20px 0 0;
-    gap: 16px 10px;
-  }
-  .fund {
-    gap: 8px;
-  }
-  .fund-icon {
-    height: 36px;
-    width: 36px;
-    border-radius: 12px;
-  }
-  .fund-icon .icon {
-    height: 20px;
-    width: 20px;
-  }
-  .round-footer {
-    margin-top: 21px;
-    font-size: 13px;
-  }
-  .round-footer .icon {
-    width: 17px;
-  }
   footer {
     flex-wrap: wrap;
     font-size: 11px;
     gap: 4px;
-  }
-}
-@media (max-width: 400px) {
-  .hero {
-    padding: 24px 18px;
-  }
-  .hero p {
-    font-size: 13.5px;
-  }
-  .tile {
-    gap: 11px;
-    padding: 14px;
-  }
-  .tile img {
-    width: 49px;
-  }
-  .tile h2 {
-    font-size: 18px;
-  }
-  .tile p {
-    font-size: 13px;
-  }
-  .section-head h2 {
-    font-size: 19px;
-  }
-  .summary {
-    padding-inline: 16px;
-  }
-  .fund {
-    gap: 6px;
-  }
-  .fund > div {
-    font-size: 11px;
-  }
-}
-@media (max-width: 365px) {
-  .explorer .section-head {
-    flex-wrap: wrap;
-    gap: 12px;
-  }
-  .hero h2 {
-    font-size: 21px;
-  }
-  .hero img {
-    width: 45%;
-  }
-  .primary {
-    padding-inline: 13px;
-  }
-  .fund-icon {
-    width: 27px;
-    height: 30px;
-    border-radius: 8px;
-  }
-  .funds {
-    gap: 12px 4px;
-  }
-  .total strong {
-    font-size: 25px;
-  }
-  .stats {
-    gap: 14px;
-  }
-  .brand {
-    font-size: 19px;
-  }
-  .network {
-    font-size: 12px;
   }
 }
 @keyframes rise {
@@ -934,15 +525,13 @@ dialog p {
 @media (prefers-reduced-motion: no-preference) {
   button,
   a,
-  .go,
-  .primary {
+  .go {
     transition:
       background 0.18s,
       color 0.18s,
       transform 0.3s var(--spring),
       box-shadow 0.3s var(--spring);
   }
-  .hero,
   .tile,
   .explorer,
   article,
@@ -977,14 +566,10 @@ dialog p {
     transform: scale(0.975);
   }
   @media (hover: hover) {
-    .hero:hover img {
-      transform: translateY(-52%) rotate(3deg) scale(1.04);
-    }
     .tile:hover img {
       transform: translateY(-3px) rotate(-5deg) scale(1.07);
     }
-    .tile:hover,
-    .hero:hover {
+    .tile:hover {
       transform: translateY(-3px);
       box-shadow:
         0 12px 32px #2723470e,
@@ -993,7 +578,6 @@ dialog p {
   }
 }
 @media (hover: hover) {
-  .hero:hover .primary,
   .tile:hover .go,
   .circle:hover,
   .text-button:hover {

@@ -4,7 +4,9 @@
 
 Use `git fetch origin` and branch from `origin/main`. Both developers update this file at each handoff, after a deployment and when a blocker changes. Record the commit, test or public transaction and the next owner. Keep keys, kits, private inputs and unpublished recordings out of Git.
 
-## In progress · deployment handoff
+## In progress · experience and deployment
+
+- A · Building a public, read-only waiver walkthrough, local receipt shortcuts and simpler kit import. Next check the two exit paths, privacy boundaries and mobile layout.
 
 - B · The [unified app](apps/onemore) runs at [localhost:5173](http://localhost:5173). Use [the single-site hosting guide](docs/HOSTING.md). The two legacy Workers still serve a separate test contract. The unified release has not yet been uploaded.
 - Both · Agree on the final HTTPS origin before creating private proof requests. Kits are scoped to browser origin and contract. Reimport a matching fictional kit if the origin changes.
