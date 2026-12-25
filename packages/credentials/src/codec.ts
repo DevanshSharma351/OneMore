@@ -1,7 +1,16 @@
 /** Strict wire codecs for links and files. Parse everything from outside before using it. */
 import { z } from 'zod';
-import { bytesToHex, concatHex, getAddress, hexToBytes, numberToHex, type Address, type Hex } from 'viem';
 import {
+  bytesToHex,
+  concatHex,
+  getAddress,
+  hexToBytes,
+  numberToHex,
+  type Address,
+  type Hex,
+} from 'viem';
+import {
+  answerCommitment,
   BASE_SEPOLIA_CHAIN_ID,
   LOCAL_CHAIN_ID,
   SCHEMA_VERSION,
@@ -61,7 +70,12 @@ const bundle = z
     issuerSignature: signature,
     openings: z.tuple([opening, opening, opening, opening]),
   })
-  .refine((b) => b.openings.every((o, i) => o.fund === i), 'Openings must be in fund order.');
+  .refine((b) => b.openings.every((o, i) => o.fund === i), 'Openings must be in fund order.')
+  .refine(
+    (b) =>
+      b.openings.every((o, i) => answerCommitment(b.credential, o) === b.credential.commitments[i]),
+    'Answer does not match its commitment.',
+  );
 
 /** JSON with bigint as decimal strings, matching the shared v1 conventions. */
 export function toJson(value: unknown, space?: number): string {

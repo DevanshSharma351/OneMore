@@ -11,6 +11,9 @@ import { oneMoreAbi } from './generated/oneMore.ts';
 import {
   BASE_SEPOLIA_CHAIN_ID,
   LOCAL_CHAIN_ID,
+  FUNDS,
+  NO_FUND,
+  type Decision,
   Phase,
   SCHEMA_VERSION,
   type Deployment,
@@ -202,4 +205,137 @@ export function createReceiptHistoryReader(
       throw new Error('History does not match the receipt.');
     return { blockNumber, receipt, changes };
   };
+}
+
+/** The same issuer could sign two credentials with the same application ID and rank.
+ * Check the exact digest accepted at registration, without sending a private answer. */
+export function createRegistrationReader(
+  deployment: Deployment,
+  rpc: string,
+  options?: { local?: boolean },
+) {
+  const { snapshot, client, address, first } = pinnedReader(deployment, rpc, options);
+  return async (ref: ReceiptRef) => {
+    const { receipt, ids, blockNumber, readAt } = await snapshot(ref);
+    if (!receipt.included) return null;
+    const window = await eventWindow(first, blockNumber, async (height) => {
+      try {
+        return (await readAt(height)).included;
+      } catch (error) {
+        if (isUnknownRound(error)) return false;
+        throw error;
+      }
+    });
+    const events = await client.getContractEvents({
+      address,
+      abi: oneMoreAbi,
+      eventName: 'Registered',
+      args: ids,
+      ...window,
+      strict: true,
+    });
+    const event = events[0];
+    if (events.length !== 1 || !event || event.removed || event.args.rank !== receipt.rank)
+      throw new Error('Incomplete registration history.');
+    const { credentialDigest, yesMask, noMask } = event.args;
+    return { credentialDigest, publicMask: yesMask | noMask };
+  };
+}
+
+/** Read the signed-off lists and public masks at one verified block. No caller-supplied outcomes. */
+export function createDecisionReader(
+  deployment: Deployment,
+  rpc: string,
+  options?: { local?: boolean },
+) {
+  const { snapshot, client, address } = pinnedReader(deployment, rpc, options);
+  return async (ref: ReceiptRef) => {
+    const {
+      receipt,
+      ids: { roundId },
+      blockNumber,
+    } = await snapshot(ref);
+    if (!receipt.included || receipt.phase < Phase.Open) throw new Error('No decision yet.');
+    const target = { address, abi: oneMoreAbi, blockNumber };
+    const decision = (rank: number) =>
+      client.readContract({
+        ...target,
+        functionName: 'getDecision',
+        args: [roundId, rank],
+      });
+    const [round, opening] = await Promise.all([
+      client.readContract({ ...target, functionName: 'getRound', args: [roundId] }),
+      decision(0),
+    ]);
+    const exits = opening.funds.flatMap((fund, i) => (fund === NO_FUND ? [] : [i + 1]));
+    const [evidence, replacements] = await Promise.all([
+      Promise.all(
+        opening.funds.map((_, i) =>
+          client.readContract({
+            ...target,
+            functionName: 'getEvidence',
+            args: [roundId, i + 1],
+          }),
+        ),
+      ),
+      Promise.all(exits.map(decision)),
+    ]);
+    const lists = [opening, ...replacements].map((list, i) => {
+      const exitRank = i === 0 ? 0 : exits[i - 1]!;
+      const shortages = verifyList(list, evidence, exitRank, opening);
+      return { exitRank, funds: list.funds, shortages };
+    });
+    const current = lists.find((item) => item.exitRank === round.exitRank);
+    const index = receipt.rank - 1;
+    if (
+      !current ||
+      round.phase !== receipt.phase ||
+      opening.funds[index] !== receipt.openingFund ||
+      current.funds[index] !== receipt.currentFund
+    )
+      throw new Error('Decision does not match receipt.');
+    return { receipt, blockNumber, lists, current, withdrawalDeadline: round.withdrawalDeadline };
+  };
+}
+
+export type DecisionReport = Awaited<ReturnType<ReturnType<typeof createDecisionReader>>>;
+
+/** Independently reconstruct a shortage. Only a public no rules out a source. */
+export function verifyList(
+  list: Decision,
+  evidence: readonly (readonly [number, number])[],
+  exitRank: number,
+  opening: Decision,
+) {
+  let recipients = 0;
+  let used = 0;
+  return list.funds.map((fund, i) => {
+    const self = 1 << i;
+    const mask = list.shortages[i]!;
+    if (i + 1 === exitRank) {
+      if (fund !== NO_FUND || mask) throw new Error('Invalid departure.');
+      return null;
+    }
+    if (fund !== NO_FUND) {
+      const bit = 1 << fund;
+      if (fund >= FUNDS.length || mask || used & bit || !(evidence[i]![0] & bit))
+        throw new Error('Unsupported award.');
+      recipients |= self;
+      used |= bit;
+      return null;
+    }
+    if (opening.funds[i] !== NO_FUND || !(mask & self) || mask & ~(self | recipients))
+      throw new Error('Invalid shortage group.');
+    const ranks: number[] = [];
+    let possible = 0;
+    evidence.forEach(([, no], j) => {
+      if (!(mask & (1 << j))) return;
+      ranks.push(j + 1);
+      possible |= 15 & ~no;
+    });
+    const available = FUNDS.filter((_, j) => possible & (1 << j));
+    const excluded = FUNDS.filter((_, j) => !(possible & (1 << j)));
+    if (available.length >= ranks.length) throw new Error('Insufficient shortage evidence.');
+    return { ranks, available, excluded };
+  });
 }

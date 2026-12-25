@@ -1,5 +1,7 @@
 # OneMore
 
+[Team status and remaining work](PROJECT-STATUS.md) · [Build and verify both sites](docs/HOSTING.md)
+
 When a student gives up a tuition waiver, can another student use it? OneMore records the original offer, the reason for waiting and every permitted replacement before anyone withdraws. A student can then check the outcome with the same application reference, even if the college portal is offline.
 
 This is a **ChainShift PS-04 prototype** with five fictional applicants and four equal ₹25,000 tuition waivers. The contract records decisions. It holds no money and issues no tokens.
@@ -33,11 +35,13 @@ npm run dev -w @onemore/verifier   # http://localhost:5173
 npm run dev -w @onemore/student    # http://localhost:5174
 ```
 
-To check one fact, open **Check one fact** in the verifier and choose a round and a fund. The student opens the request, signs that one answer and sends it back. The verifier checks the signatures itself, against the issuer and policy stored on chain. The student's other three answers stay hidden.
+In the development verifier, choose **Try a live fictional receipt**. Open **Why this result? Compare outcomes**. The verifier reads all approved lists and the five public evidence masks at one checked block. Choose rank 3 to see four funded students and rank 5 to see three. Comparisons never send transactions or change the recorded receipt. Expand **Receipt details** for confirmed history.
+
+To check one fact, open **Check one fact** in the verifier and choose a round and a fund. The student opens the request, signs that one answer and sends it back. The verifier checks the signatures itself, against the issuer and policy stored on chain. The presentation opens only the requested answer. Prior public registration can reveal additional answers. The verifier separately checks whether the exact credential digest was registered.
 
 The student app needs a credential file. `npm run issue -- <label>` creates five fictional students, with their credential files in `.local/`. Those files contain disposable test keys: never commit or upload them. The coordinator then publishes the round as described in the [operator guide](docs/OPERATIONS.md).
 
-Both apps read public servers directly and switch to a backup if one fails. If none can be reached, they say **Unable to verify**. See the [hosting guide](docs/HOSTING.md) for builds, contract choice and security headers.
+Run `npm run build:sites` to build both apps for the listed hosts and `npm run verify:sites` after upload to compare both sites against those files. Both apps read public servers directly and switch to a backup if one fails. If none can be reached, they say **Unable to verify**. See the [hosting guide](docs/HOSTING.md) for builds, contract choice and security headers.
 
 ## Run the decision engine
 

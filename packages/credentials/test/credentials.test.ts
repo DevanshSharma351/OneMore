@@ -84,17 +84,13 @@ test('every tampering or replay is rejected with a specific reason', async () =>
       { trust: { ...trust, domain: domain(84532, example.domain.verifyingContract) } },
     ],
     ['credential-expired', fact, { now: fact.credential.expiresAt }],
-    ['request-expired', fact, { now: fact.request.expiresAt + 1n }],
+    ['request-expired', fact, { now: fact.request.expiresAt }],
     ['wrong-request', fact, { request: { ...fact.request, audience: 'https://another.example' } }],
     ['wrong-request', fact, { request: { ...fact.request, challenge: randomBytes32() } }],
     ['challenge-used', fact, { isUsed: () => true }],
     ['wrong-fund', fact, { expectedFund: 3 }],
     ['bad-holder-signature', { ...fact, holderSignature: example.registration.consent }, {}],
-    [
-      'bad-issuer-signature',
-      { ...fact, credential: { ...fact.credential, holder: other } },
-      {},
-    ],
+    ['bad-issuer-signature', { ...fact, credential: { ...fact.credential, holder: other } }, {}],
   ];
   for (const [reason, presentation, over] of cases) {
     assert.deepEqual(await verifyFact(presentation, options(over)), { ok: false, reason }, reason);
@@ -181,6 +177,8 @@ test('issue, publish, present and verify end to end on a fresh Base Sepolia doma
   // The holder bundle survives a file round trip with strict parsing.
   const restored = parseBundle(toJson(bundle));
   assert.deepEqual(restored, bundle);
+  const changed = bundle.openings.map((o) => ({ ...o, eligible: !o.eligible }));
+  assert.throws(() => parseBundle(toJson({ ...bundle, openings: changed })), /commitment/);
 });
 
 test('codecs stay compact and reject truncated, altered or oversized input', () => {

@@ -31,6 +31,7 @@
           <label>Receipt link<input name="link" type="url" required placeholder="https://…?roundId=0x…&amp;applicationId=0x…" /></label>
           <button type="submit">Open receipt</button>
         </form>
+        <p id="sample" class="hint more" hidden></p>
         <p class="hint more"><a href="/check/" class="underline">Check one fact a student shares →</a></p>
       </section>
       <article id="receipt" hidden>
@@ -42,6 +43,10 @@
           </div>
           <button id="retry" type="button" disabled>Check again</button>
         </section>
+        <details id="decision" class="paper" hidden>
+          <summary>Why this result? Compare outcomes</summary>
+          <div id="proof" role="status"></div>
+        </details>
         <details id="details" hidden>
           <summary>Receipt details</summary>
           <dl id="refs"></dl>

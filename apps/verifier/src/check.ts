@@ -7,13 +7,13 @@ import type { Hex } from 'viem';
 import { FUNDS, type FactPresentation, type PresentationRequest } from '@onemore/shared/protocol';
 import { createRequest, FAILURES, verifyFact } from '@onemore/credentials';
 import { decodePresentation, encodeRequest } from '@onemore/credentials/codec';
-import { pinnedClient, receiptReader } from '@onemore/ui/chain';
+import { pinnedClient, registrationReader } from '@onemore/ui/chain';
 import { el, explorerLink, facts, fundName, qr, short } from '@onemore/ui/labels';
 import { deployment, STUDENT_URL } from './config.ts';
 
 const view = document.querySelector<HTMLElement>('#view')!;
 const chain = pinnedClient(deployment);
-const readReceipt = receiptReader(deployment);
+const readRegistration = registrationReader(deployment);
 const now = () => BigInt(Math.floor(Date.now() / 1000));
 
 // --- Requests this device issued. Only public values; nothing private is stored. ---
@@ -28,11 +28,21 @@ const load = <T>(key: string): T[] => {
   }
 };
 const save = (key: string, items: unknown[]) => localStorage.setItem(key, JSON.stringify(items));
-const pending = () => load<Pending>(PENDING).filter((p) => BigInt(p.expiresAt) >= now());
+const pending = () => load<Pending>(PENDING).filter((p) => BigInt(p.expiresAt) > now());
 const used = () => new Set(load<string>(USED).map((c) => c.toLowerCase()));
-function markUsed(challenge: Hex) {
-  save(USED, [...used(), challenge.toLowerCase()].slice(-200));
-  save(PENDING, pending().filter((p) => p.challenge.toLowerCase() !== challenge.toLowerCase()));
+// Recheck under one origin-wide lock after async signature recovery. Two tabs
+// can both pass the earlier check, but only one may consume the pending request.
+async function consume(challenge: Hex) {
+  return navigator.locks.request('onemore.verifier.requests', () => {
+    const key = challenge.toLowerCase();
+    if (used().has(key) || !pending().some((p) => p.challenge.toLowerCase() === key)) return false;
+    save(USED, [...used(), challenge.toLowerCase()].slice(-200));
+    save(
+      PENDING,
+      pending().filter((p) => p.challenge.toLowerCase() !== challenge.toLowerCase()),
+    );
+    return true;
+  });
 }
 
 function fail(title: string, message: string) {
@@ -45,6 +55,11 @@ function fail(title: string, message: string) {
 
 // --- Step 1: the verifier chooses what to ask. ---
 function askForm(prefill?: { roundId?: string | null }) {
+  if (!navigator.locks)
+    return fail(
+      'Secure browser required',
+      'Open the HTTPS verifier in a browser with Web Locks to prevent a repeat check.',
+    );
   const form = el('form', '', 'stack');
   const round = el('input');
   round.name = 'round';
@@ -76,6 +91,7 @@ function askForm(prefill?: { roundId?: string | null }) {
     go.disabled = true;
     go.textContent = 'Checking the round…';
     const roundId = round.value.toLowerCase() as Hex;
+    const selectedFund = Number(fund.value);
     try {
       const anchor = await chain.trustAnchor(roundId);
       if (!anchor) {
@@ -87,19 +103,24 @@ function askForm(prefill?: { roundId?: string | null }) {
         return;
       }
       const request = createRequest(location.origin, now(), 300n);
-      save(PENDING, [
-        ...pending(),
-        {
-          roundId,
-          fund: Number(fund.value),
-          audience: request.audience,
-          challenge: request.challenge,
-          expiresAt: request.expiresAt.toString(),
-        },
-      ]);
-      showRequest(request, roundId, Number(fund.value));
+      await navigator.locks.request('onemore.verifier.requests', () =>
+        save(PENDING, [
+          ...pending(),
+          {
+            roundId,
+            fund: selectedFund,
+            audience: request.audience,
+            challenge: request.challenge,
+            expiresAt: request.expiresAt.toString(),
+          },
+        ]),
+      );
+      showRequest(request, roundId, selectedFund);
     } catch {
-      fail('Unable to verify', 'Could not read the round from Base Sepolia. Check the connection and try again.');
+      fail(
+        'Unable to verify',
+        'Could not read the round from Base Sepolia. Check the connection and try again.',
+      );
     }
   };
 }
@@ -118,7 +139,12 @@ function showRequest(request: PresentationRequest, roundId: Hex, fund: number) {
   check.onclick = () => {
     try {
       const url = new URL(paste.value.trim());
-      if (url.origin !== location.origin) throw new Error();
+      if (
+        url.origin !== location.origin ||
+        url.pathname !== location.pathname ||
+        !new URLSearchParams(url.hash.slice(1)).get('p')
+      )
+        throw new Error();
       location.hash = url.hash;
     } catch {
       paste.setCustomValidity('Paste the full answer link from the student app.');
@@ -130,10 +156,18 @@ function showRequest(request: PresentationRequest, roundId: Hex, fund: number) {
   view.replaceChildren(
     el('p', 'One-fact check', 'eyebrow'),
     el('h1', 'Eligible for ' + fundName(fund) + '?'),
-    el('p', 'Ask the student to scan this with their phone camera. Expires at ' + expires + '.', 'intro'),
+    el(
+      'p',
+      'Ask the student to scan this with their phone camera. Expires at ' + expires + '.',
+      'intro',
+    ),
     qr(link.href),
     open,
-    el('p', 'When the student shows their answer QR, scan it with this device’s camera. It opens here.', 'hint'),
+    el(
+      'p',
+      'When the student shows their answer QR, scan it with this device’s camera. It opens here.',
+      'hint',
+    ),
     paste,
     check,
   );
@@ -148,9 +182,14 @@ async function checkAnswer(encoded: string) {
   try {
     p = decodePresentation(encoded);
   } catch {
-    return fail('Not a valid answer', 'The link is damaged or was not made by the OneMore student app.');
+    return fail(
+      'Not a valid answer',
+      'The link is damaged or was not made by the OneMore student app.',
+    );
   }
-  const mine = pending().find((x) => x.challenge.toLowerCase() === p.request.challenge.toLowerCase());
+  const mine = pending().find(
+    (x) => x.challenge.toLowerCase() === p.request.challenge.toLowerCase(),
+  );
   if (used().has(p.request.challenge.toLowerCase()))
     return fail('Already used', FAILURES['challenge-used']);
   if (!mine)
@@ -162,48 +201,85 @@ async function checkAnswer(encoded: string) {
   try {
     anchor = await chain.trustAnchor(mine.roundId);
   } catch {
-    return fail('Unable to verify', 'Could not read the round from Base Sepolia. Check the connection, then scan the answer again.');
+    return fail(
+      'Unable to verify',
+      'Could not read the round from Base Sepolia. Check the connection, then scan the answer again.',
+    );
   }
   if (!anchor) return fail('Unable to verify', 'The round is not on this contract.');
   const result = await verifyFact(p, {
     trust: anchor,
-    request: { audience: mine.audience, challenge: mine.challenge, expiresAt: BigInt(mine.expiresAt) },
+    request: {
+      audience: mine.audience,
+      challenge: mine.challenge,
+      expiresAt: BigInt(mine.expiresAt),
+    },
     now: now(),
     expectedFund: mine.fund,
     isUsed: (c) => used().has(c.toLowerCase()),
   });
   if (!result.ok) return fail('Answer rejected', FAILURES[result.reason]);
-  markUsed(p.request.challenge);
-
-  // Independent of the presentation: is this application registered in the round?
-  let registered = 'Unable to read';
   try {
-    const receipt = await readReceipt({ roundId: result.roundId, applicationId: result.applicationId });
-    registered = receipt.included && receipt.rank === result.rank ? 'Yes, rank ' + receipt.rank : 'No';
+    if (!(await consume(p.request.challenge)))
+      return fail('Request closed', 'This request was already used or has expired.');
   } catch {
-    /* Shown as unavailable; the signed answer itself has already been checked. */
+    return fail(
+      'Unable to verify',
+      'Use a browser with site storage enabled and start a new request.',
+    );
   }
+
+  // The fact can be valid before registration. Report the two checks separately.
+  const registration = el('p', 'Checking the registered credential…', 'notice');
+  registration.setAttribute('role', 'status');
   const answer = el('div', '', 'share');
   answer.append(
     el('span', fundName(result.fund), 'eyebrow'),
     el('strong', result.eligible ? 'Eligible' : 'Not eligible'),
   );
   const contract = el('p', '', 'hint');
-  contract.append(explorerLink('address/' + deployment.contractAddress, 'Issuer pinned by this round’s contract'));
+  contract.append(
+    explorerLink('address/' + deployment.contractAddress, 'Issuer pinned by this round’s contract'),
+  );
   view.replaceChildren(
     el('p', 'One-fact check', 'eyebrow'),
     el('h1', 'Answer verified'),
     answer,
     facts([
       ['Priority rank', result.rank + ' of 5'],
-      ['Registered on chain', registered],
+
       ['Holder wallet', short(result.holder)],
       ['Issuer', short(anchor.issuer)],
-      ['Credential valid until', new Date(Number(result.credentialExpiresAt) * 1000).toLocaleDateString()],
+      [
+        'Credential valid until',
+        new Date(Number(result.credentialExpiresAt) * 1000).toLocaleDateString(),
+      ],
     ]),
-    el('p', 'Only this one answer was shared. The student’s other three answers stay private.', 'notice ok'),
+    registration,
+    el(
+      'p',
+      'This proof opened one answer. Registration may have already made other answers public.',
+      'hint',
+    ),
     contract,
   );
+  try {
+    const record = await readRegistration({
+      roundId: result.roundId,
+      applicationId: result.applicationId,
+    });
+    if (record?.credentialDigest === result.credentialDigest) {
+      registration.className = 'notice ok';
+      registration.textContent = 'This exact credential was registered on Base Sepolia.';
+    } else {
+      registration.className = 'notice bad';
+      registration.textContent = record
+        ? 'A different credential is registered for this application.'
+        : 'This application has no registration yet.';
+    }
+  } catch {
+    registration.textContent = 'Signature verified. Registration history is unavailable.';
+  }
 }
 
 const fragment = new URLSearchParams(location.hash.slice(1));

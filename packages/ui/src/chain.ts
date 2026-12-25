@@ -9,6 +9,8 @@ import {
   type RoundInfo,
 } from '@onemore/shared/protocol';
 import {
+  createDecisionReader,
+  createRegistrationReader,
   createReceiptHistoryReader,
   createReceiptReader,
   isUnknownRound,
@@ -42,15 +44,19 @@ export async function firstAnswer<T>(checks: readonly (() => Promise<T>)[]): Pro
   throw first ?? new Error('No server configured.');
 }
 
-export function receiptReader(deployment: Deployment) {
-  const readers = PUBLIC_RPCS.map((rpc) => createReceiptReader(deployment, rpc));
-  return (ref: ReceiptRef) => firstAnswer(readers.map((read) => () => read(ref)));
+function withBackup<T>(
+  factory: (deployment: Deployment, rpc: string) => (ref: ReceiptRef) => Promise<T>,
+) {
+  return (deployment: Deployment) => {
+    const readers = PUBLIC_RPCS.map((rpc) => factory(deployment, rpc));
+    return (ref: ReceiptRef) => firstAnswer(readers.map((read) => () => read(ref)));
+  };
 }
 
-export function historyReader(deployment: Deployment) {
-  const readers = PUBLIC_RPCS.map((rpc) => createReceiptHistoryReader(deployment, rpc));
-  return (ref: ReceiptRef) => firstAnswer(readers.map((read) => () => read(ref)));
-}
+export const receiptReader = withBackup(createReceiptReader);
+export const historyReader = withBackup(createReceiptHistoryReader);
+export const decisionReader = withBackup(createDecisionReader);
+export const registrationReader = withBackup(createRegistrationReader);
 
 function roundReader(deployment: Deployment, rpc: string) {
   if (deployment.chainId !== BASE_SEPOLIA_CHAIN_ID || new URL(rpc).protocol !== 'https:')
@@ -63,7 +69,8 @@ function roundReader(deployment: Deployment, rpc: string) {
 
   /** Same checks as A's reader: right chain, synced past deployment, expected bytecode. */
   async function head(): Promise<bigint> {
-    if ((await client.getChainId()) !== BASE_SEPOLIA_CHAIN_ID) throw new Error('Unexpected network.');
+    if ((await client.getChainId()) !== BASE_SEPOLIA_CHAIN_ID)
+      throw new Error('Unexpected network.');
     const blockNumber = await client.getBlockNumber();
     if (blockNumber < BigInt(deployment.deploymentBlock)) throw new Error('RPC is behind.');
     const code = await client.getCode({ address, blockNumber });

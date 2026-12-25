@@ -1,10 +1,11 @@
 import '@onemore/ui/base.css';
 import '@onemore/ui/extra.css';
 import { BaseError, ContractFunctionRevertedError, type Hex } from 'viem';
+import { bundleDomain, credentialDigest } from '@onemore/credentials';
 import { oneMoreAbi } from '@onemore/shared/abi';
 import { Phase, Status, type Receipt } from '@onemore/shared/protocol';
 import { isUnknownRound, receiptLink } from '@onemore/shared/reader';
-import { pinnedClient, receiptReader } from '@onemore/ui/chain';
+import { pinnedClient, receiptReader, registrationReader } from '@onemore/ui/chain';
 import {
   el,
   explanation,
@@ -22,7 +23,19 @@ import { addKit, holderFor, loadKits, parseKit, removeKit, type Kit } from './wa
 const view = document.querySelector<HTMLElement>('#view')!;
 const chain = pinnedClient(deployment);
 const readReceipt = receiptReader(deployment);
-const PENDING_TX = 'onemore.student.pendingTx';
+const readRegistration = registrationReader(deployment);
+function pendingKey(kit: Kit) {
+  return [
+    'onemore.student.pendingTx',
+    deployment.contractAddress,
+    kit.bundle.credential.roundId,
+    kit.bundle.credential.applicationId,
+  ].join('.');
+}
+function pendingHash(kit: Kit): Hex | null {
+  const stored = localStorage.getItem(pendingKey(kit));
+  return stored && /^0x[0-9a-f]{64}$/i.test(stored) ? (stored as Hex) : null;
+}
 
 const REVERTS: Record<string, string> = {
   NotRecipient: 'Only a current waiver recipient can withdraw.',
@@ -58,6 +71,7 @@ function importScreen(message?: string) {
       const text = file.files?.[0] ? await file.files[0].text() : paste.value;
       const kit = parseKit(text);
       addKit(kit);
+      localStorage.setItem('onemore.student.active', kit.bundle.credential.applicationId);
       render();
     } catch (error) {
       status.className = 'notice bad';
@@ -72,7 +86,7 @@ function importScreen(message?: string) {
     el('h1', 'Add your credential'),
     el(
       'p',
-      'Import the kit your college issued. It stays in this browser. Your answers are only shared when you choose one.',
+      'Import your college kit. This browser stores a copy. Registration may already have published some answers on Base Sepolia.',
       'intro',
     ),
     el(
@@ -97,18 +111,53 @@ async function kitScreen(kit: Kit, all: Kit[]) {
   const actions = el('div', '', 'stack');
 
   const answers = el('details');
-  answers.append(el('summary', 'My private answers (only on this phone)'));
+  answers.append(el('summary', 'My answers and public disclosures'));
   answers.append(
-    facts(kit.bundle.openings.map((o) => [fundName(o.fund), o.eligible ? 'Eligible' : 'Not eligible'] as const)),
+    facts(
+      kit.bundle.openings.map(
+        (o) => [fundName(o.fund), o.eligible ? 'Eligible' : 'Not eligible'] as const,
+      ),
+    ),
   );
+
+  const disclosure = el('p', 'Checking which answers were published…', 'hint');
+  answers.append(disclosure);
+  answers.ontoggle = async () => {
+    if (!answers.open) return;
+    try {
+      const registration = await readRegistration(ref);
+      if (!registration) {
+        disclosure.textContent = 'No registration found for this reference.';
+        return;
+      }
+      if (registration.credentialDigest !== credentialDigest(bundleDomain(kit.bundle), c)) {
+        disclosure.textContent = 'The registered credential differs from this kit.';
+        return;
+      }
+      const names = kit.bundle.openings
+        .filter((o) => registration.publicMask & (1 << o.fund))
+        .map((o) => fundName(o.fund));
+      disclosure.textContent = names.length
+        ? 'Permanently public on Base Sepolia · ' + names.join(', ')
+        : 'No answers published at registration.';
+    } catch {
+      disclosure.textContent = 'Could not verify public disclosures. Reopen to retry.';
+    }
+  };
 
   const switcher = el('p', '', 'hint');
   if (all.length > 1) {
     const select = el('select');
-    all.forEach((k, i) => select.append(new Option(k.label + ' · rank ' + k.bundle.credential.rank, String(i))));
+    select.setAttribute('aria-label', 'Active credential');
+    all.forEach((k, i) =>
+      select.append(new Option(k.label + ' · rank ' + k.bundle.credential.rank, String(i))),
+    );
     select.value = String(all.indexOf(kit));
     select.onchange = () => {
-      localStorage.setItem('onemore.student.active', all[Number(select.value)]!.bundle.credential.applicationId);
+      localStorage.setItem(
+        'onemore.student.active',
+        all[Number(select.value)]!.bundle.credential.applicationId,
+      );
       render();
     };
     switcher.append(select);
@@ -117,7 +166,13 @@ async function kitScreen(kit: Kit, all: Kit[]) {
   add.onclick = () => importScreen();
   const remove = el('button', 'Remove from this phone', 'secondary');
   remove.onclick = () => {
-    if (confirm('Remove ' + kit.label + '’s credential from this browser? You can import the kit again later.')) {
+    if (
+      confirm(
+        'Remove ' +
+          kit.label +
+          '’s credential from this browser? You can import the kit again later.',
+      )
+    ) {
       removeKit(c.applicationId);
       render();
     }
@@ -147,26 +202,49 @@ async function kitScreen(kit: Kit, all: Kit[]) {
   );
 
   const refresh = async () => {
-    status.replaceChildren(el('h1', 'Checking the chain…'));
     actions.replaceChildren();
+    status.replaceChildren(el('h1', 'Checking the chain…'));
+    await resumePending(kit, status);
     try {
       const receipt = await readReceipt(ref);
       if (!receipt.included) {
         status.replaceChildren(
           el('h1', 'Not registered yet'),
-          el('p', 'Your credential is not in this round on chain yet. Check again after the college publishes the round.', 'intro'),
+          el(
+            'p',
+            'Your credential is not in this round on chain yet. Check again after the college publishes the round.',
+            'intro',
+          ),
         );
       } else {
+        if (receipt.rank !== c.rank) throw new Error('Unexpected rank.');
         showReceipt(receipt);
-        if (receipt.currentStatus === Status.Offered && receipt.phase === Phase.Open)
-          actions.append(withdrawPanel(kit, receipt, refresh));
+        if (receipt.currentStatus === Status.Offered && receipt.phase === Phase.Open) {
+          const round = await chain.readRound(ref.roundId);
+          if (!round || round.phase !== Phase.Open) throw new Error('Refresh required.');
+          const deadline = new Date(Number(round.withdrawalDeadline) * 1000);
+          if (deadline.getTime() <= Date.now()) {
+            actions.append(
+              el('p', 'The withdrawal window has closed. The round awaits finalization.', 'notice'),
+            );
+          } else if (!pendingHash(kit)) {
+            actions.append(
+              el('p', 'Withdraw before ' + deadline.toLocaleString(), 'hint'),
+              withdrawPanel(kit, receipt, refresh),
+            );
+          }
+        }
       }
     } catch (error) {
       status.replaceChildren(
         ...(isUnknownRound(error)
           ? [
               el('h1', 'Round not published yet'),
-              el('p', 'Your college has not put this round on Base Sepolia yet. Check again later.', 'intro'),
+              el(
+                'p',
+                'Your college has not put this round on Base Sepolia yet. Check again later.',
+                'intro',
+              ),
             ]
           : [
               el('h1', 'Unable to verify'),
@@ -174,8 +252,18 @@ async function kitScreen(kit: Kit, all: Kit[]) {
             ]),
       );
     }
-    const again = el('button', 'Check again', 'secondary');
-    again.onclick = refresh;
+    const hash = pendingHash(kit);
+    if (hash) {
+      actions.replaceChildren(
+        el('p', 'A withdrawal has been submitted. Check its status before trying again.', 'notice'),
+        explorerLink('tx/' + hash, 'View submitted transaction'),
+      );
+    }
+    const again = el('button', hash ? 'Check transaction' : 'Check again', 'secondary');
+    again.onclick = async () => {
+      again.disabled = true;
+      await refresh();
+    };
     actions.append(again);
   };
   const showReceipt = (r: Receipt) => {
@@ -188,7 +276,6 @@ async function kitScreen(kit: Kit, all: Kit[]) {
       el('p', 'Read from Base Sepolia at ' + new Date().toLocaleTimeString(), 'checked'),
     );
   };
-  await resumePending(kit, status);
   await refresh();
 }
 
@@ -198,12 +285,19 @@ function withdrawPanel(kit: Kit, receipt: Receipt, done: () => Promise<void>): H
   const button = el('button', 'Give up my ' + fundName(receipt.currentFund) + ' waiver', 'danger');
   const steps = el('ol', '', 'steps');
   const message = el('p');
+  message.setAttribute('role', 'status');
   const setSteps = (names: string[], current: number) => {
     steps.replaceChildren(
       ...names.map((n, i) => el('li', n, i < current ? 'done' : i === current ? 'now' : '')),
     );
   };
-  const names = ['Check wallet', 'Confirm', 'Sent to Base Sepolia', 'Confirmed on chain', 'Receipt updated'];
+  const names = [
+    'Check wallet',
+    'Confirm',
+    'Sent to Base Sepolia',
+    'Confirmed on chain',
+    'Receipt updated',
+  ];
   // Confirm on the page: wallet in-app browsers can suppress confirm() dialogs.
   const ask = el('div', '', 'notice bad stack');
   ask.hidden = true;
@@ -228,7 +322,8 @@ function withdrawPanel(kit: Kit, receipt: Receipt, done: () => Promise<void>): H
     ask.hidden = true;
     button.hidden = false;
   };
-  yes.onclick = async () => {
+  let submitted: Hex | undefined;
+  const send = async () => {
     ask.hidden = true;
     button.hidden = false;
     button.disabled = true;
@@ -236,10 +331,21 @@ function withdrawPanel(kit: Kit, receipt: Receipt, done: () => Promise<void>): H
     message.textContent = '';
     try {
       setSteps(names, 0);
+      const ref = kit.bundle.credential;
+      if (pendingHash(kit)) return await done();
+      const registration = await readRegistration(ref);
+      if (registration?.credentialDigest !== credentialDigest(bundleDomain(kit.bundle), ref))
+        throw new Error(
+          'This kit does not match the registered credential. No withdrawal was sent.',
+        );
       const holder = await holderFor(kit);
+      if ((await holder.wallet.getChainId()) !== deployment.chainId)
+        throw new Error('Switch your wallet to Base Sepolia before withdrawing.');
       const balance = await chain.client.getBalance({ address: holder.address });
       if (balance === 0n)
-        throw new Error('The holder wallet ' + holder.address + ' has no Base Sepolia test ETH for gas.');
+        throw new Error(
+          'The holder wallet ' + holder.address + ' has no Base Sepolia test ETH for gas.',
+        );
       const { request } = await chain.client.simulateContract({
         account: holder.address,
         address: deployment.contractAddress,
@@ -247,25 +353,58 @@ function withdrawPanel(kit: Kit, receipt: Receipt, done: () => Promise<void>): H
         functionName: 'withdraw',
         args: [kit.bundle.credential.roundId],
       });
+      if (!box.isConnected || pendingHash(kit)) return;
       setSteps(names, 1);
-      const hash = await holder.wallet.writeContract({ ...request, account: holder.wallet.account ?? holder.address, chain: holder.wallet.chain });
-      localStorage.setItem(PENDING_TX, JSON.stringify({ hash, applicationId: kit.bundle.credential.applicationId }));
+      const hash = await holder.wallet.writeContract({
+        ...request,
+        account: holder.wallet.account ?? holder.address,
+        chain: holder.wallet.chain,
+      });
+      submitted = hash;
+      localStorage.setItem(pendingKey(kit), hash);
       setSteps(names, 2);
       message.replaceChildren(explorerLink('tx/' + hash, 'View transaction'));
       const tx = await chain.client.waitForTransactionReceipt({ hash, timeout: 120_000 });
-      localStorage.removeItem(PENDING_TX);
+      if (pendingHash(kit) === hash) localStorage.removeItem(pendingKey(kit));
+      submitted = undefined;
       if (tx.status !== 'success') throw new Error('The transaction failed on chain.');
       setSteps(names, 4);
       await done();
     } catch (error) {
+      if (submitted) {
+        message.replaceChildren(
+          'Submitted. Check the transaction before trying again. ',
+          explorerLink('tx/' + submitted, 'View transaction'),
+        );
+        return;
+      }
       message.className = 'notice bad';
       message.textContent =
-        error instanceof Error && !(error instanceof BaseError) ? error.message : revertMessage(error);
+        error instanceof Error && !(error instanceof BaseError)
+          ? error.message
+          : revertMessage(error);
       button.disabled = false;
     }
   };
+  yes.onclick = async () => {
+    if (!navigator.locks) {
+      message.textContent = 'Use a secure browser with Web Locks to prevent duplicate submissions.';
+      return;
+    }
+    await navigator.locks.request(pendingKey(kit), { ifAvailable: true }, async (lock) => {
+      if (!lock) {
+        message.textContent = 'Another tab is already checking this withdrawal.';
+        return;
+      }
+      await send();
+    });
+  };
   box.append(
-    el('p', 'If you no longer need this waiver, you can release it for another eligible student.', 'hint'),
+    el(
+      'p',
+      'If you no longer need this waiver, you can release it for another eligible student.',
+      'hint',
+    ),
     button,
     ask,
     steps,
@@ -276,14 +415,15 @@ function withdrawPanel(kit: Kit, receipt: Receipt, done: () => Promise<void>): H
 
 /** A reload during a withdrawal keeps watching the same transaction. */
 async function resumePending(kit: Kit, status: HTMLElement) {
-  const raw = localStorage.getItem(PENDING_TX);
-  if (!raw) return;
-  const { hash, applicationId } = JSON.parse(raw) as { hash: Hex; applicationId: Hex };
-  if (applicationId !== kit.bundle.credential.applicationId) return;
-  status.replaceChildren(el('h1', 'Waiting for your withdrawal…'), explorerLink('tx/' + hash, 'View transaction'));
+  const hash = pendingHash(kit);
+  if (!hash) return;
+  status.replaceChildren(
+    el('h1', 'Waiting for your withdrawal…'),
+    explorerLink('tx/' + hash, 'View transaction'),
+  );
   try {
-    await chain.client.waitForTransactionReceipt({ hash, timeout: 120_000 });
-    localStorage.removeItem(PENDING_TX);
+    await chain.client.getTransactionReceipt({ hash });
+    if (pendingHash(kit) === hash) localStorage.removeItem(pendingKey(kit));
   } catch {
     /* Leave it stored; the receipt read below shows the real state. */
   }

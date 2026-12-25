@@ -41,7 +41,9 @@ textarea {
 }
 textarea {
   min-height: 110px;
-  font: 13px/1.5 ui-monospace, monospace;
+  font:
+    13px/1.5 ui-monospace,
+    monospace;
 }
 button.secondary {
   background: #fff;
@@ -72,7 +74,9 @@ button.danger {
   font-size: 14px;
 }
 .mono {
-  font: 13px/1.55 ui-monospace, monospace;
+  font:
+    13px/1.55 ui-monospace,
+    monospace;
   overflow-wrap: anywhere;
 }
 .steps {
@@ -121,4 +125,66 @@ button.danger {
 }
 [hidden] {
   display: none !important;
+}
+
+.decisions {
+  color: var(--ink);
+  font-size: 15px;
+}
+.decisions h2 {
+  font-size: 19px;
+  letter-spacing: -0.025em;
+  margin: 22px 0 6px;
+}
+.decisions h3 {
+  margin: 18px 0 4px;
+}
+.decisions p {
+  margin: 6px 0 16px;
+}
+.decisions table {
+  width: 100%;
+  border-collapse: collapse;
+  text-align: left;
+  font-size: clamp(12px, 3.6vw, 15px);
+}
+.decisions th,
+.decisions td {
+  padding: 10px 4px;
+  border-bottom: 1px solid var(--line);
+}
+.decisions .mine {
+  background: var(--mint);
+}
+.decisions .changed {
+  font-weight: 700;
+}
+.decisions a {
+  text-decoration: underline;
+}
+main,
+.stack,
+label,
+input,
+select,
+textarea {
+  min-width: 0;
+}
+main {
+  grid-template-columns: minmax(0, 1fr);
+}
+.notice,
+.hint,
+.facts dd,
+.intro {
+  overflow-wrap: anywhere;
+}
+
+#decision {
+  margin-top: 16px;
+  padding-block: 0;
+}
+#decision summary {
+  color: var(--ink);
+  font-weight: 650;
 }

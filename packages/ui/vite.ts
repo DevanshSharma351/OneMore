@@ -2,6 +2,7 @@
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { loadEnv, type Plugin } from 'vite';
+import { deploymentSchema } from '../../scripts/round/input.ts';
 import { PUBLIC_RPCS } from './src/rpc.ts';
 
 const RECORDS = new URL('../shared/deployments/84532/', import.meta.url);
@@ -12,16 +13,12 @@ function pinnedContract(): { file: string; address: string; name: string } {
   const name = process.env.ONEMORE_DEPLOYMENT || 'development';
   if (name !== 'development' && name !== 'pitch')
     throw new Error('ONEMORE_DEPLOYMENT must be "development" or "pitch".');
-  const file = fileURLToPath(new URL(name === 'pitch' ? 'pitch/contract.json' : 'contract.json', RECORDS));
-  let record: { chainId?: number; contractAddress?: string };
-  try {
-    record = JSON.parse(readFileSync(file, 'utf8'));
-  } catch {
-    throw new Error(`No readable ${name} contract record at ${file}.`);
-  }
-  if (record.chainId !== 84532 || !/^0x[0-9a-f]{40}$/i.test(record.contractAddress ?? ''))
-    throw new Error(`${file} is not a Base Sepolia deployment record.`);
-  return { file, address: record.contractAddress!, name };
+  const file = fileURLToPath(
+    new URL(name === 'pitch' ? 'pitch/contract.json' : 'contract.json', RECORDS),
+  );
+  const record = deploymentSchema.parse(JSON.parse(readFileSync(file, 'utf8')));
+  if (record.chainId !== 84532) throw new Error('Expected a Base Sepolia deployment.');
+  return { file, address: record.contractAddress, name };
 }
 
 /** Strict CSP: our own scripts and styles only, and reads from the listed public RPCs. */
@@ -51,7 +48,15 @@ const HEADERS = `/*
 
 function headerMap(): Record<string, string> {
   const block = HEADERS.split('\n\n')[0]!.split('\n').slice(1);
-  return Object.fromEntries(block.map((line) => line.trim().split(/: (.*)/s).slice(0, 2) as [string, string]));
+  return Object.fromEntries(
+    block.map(
+      (line) =>
+        line
+          .trim()
+          .split(/: (.*)/s)
+          .slice(0, 2) as [string, string],
+    ),
+  );
 }
 
 /**
@@ -82,7 +87,15 @@ export function hostedApp(peerVar: 'VITE_STUDENT_URL' | 'VITE_VERIFIER_URL'): Pl
       } catch {
         throw new Error(`${peerVar} must be set to the other app's https URL for a hosted build.`);
       }
-      if (url.protocol !== 'https:' || url.pathname !== '/' || url.search || url.hash)
+      if (
+        url.protocol !== 'https:' ||
+        url.username ||
+        url.password ||
+        url.pathname !== '/' ||
+        url.search ||
+        url.hash ||
+        ['localhost', '127.0.0.1', '[::1]'].includes(url.hostname)
+      )
         throw new Error(`${peerVar} must be a bare https origin such as https://name.netlify.app/`);
       return preview;
     },

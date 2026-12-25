@@ -2,8 +2,14 @@ import { strict as assert } from 'node:assert';
 import { test } from 'node:test';
 import { isAddressEqual } from 'viem';
 import { oneMoreAbi } from '@onemore/shared/abi';
-import { createReceiptHistoryReader } from '@onemore/shared/reader';
+import { credentialDigest } from '@onemore/credentials';
 import {
+  createDecisionReader,
+  createRegistrationReader,
+  createReceiptHistoryReader,
+} from '@onemore/shared/reader';
+import {
+  domain,
   NO_FUND,
   Phase,
   Reason,
@@ -30,6 +36,8 @@ test(
     await anvil.fund(owner.address);
     const { deployment, gasUsed } = await deploy(net, owner);
     const history = createReceiptHistoryReader(deployment, anvil.rpc, { local: true });
+    const decisions = createDecisionReader(deployment, anvil.rpc, { local: true });
+    const registration = createRegistrationReader(deployment, anvil.rpc, { local: true });
     const target = { address: deployment.contractAddress, abi: oneMoreAbi };
     assert(gasUsed > 0n);
     t.diagnostic('Deployment gas ' + gasUsed);
@@ -68,6 +76,26 @@ test(
         const proof = await verifyRound(net, deployment, manifest);
         assert.deepEqual(proof.receipt, before);
         assert.equal(proof.alternatives, 4);
+        const report = await decisions(ref);
+        assert.deepEqual(report.current.funds, opening);
+        assert.equal(report.lists.length, 5);
+        for (const list of report.lists) assert.deepEqual(list.funds, expected.get(list.exitRank));
+        assert.deepEqual(report.current.shortages[3], {
+          ranks: [1, 2, 3, 4],
+          available: ['General', 'Engineering', 'Hostel'],
+          excluded: ['First-year'],
+        });
+        const record = await registration(ref);
+        assert.equal(record?.publicMask, 9);
+        assert.equal(
+          record?.credentialDigest,
+          credentialDigest(
+            domain(31337, deployment.contractAddress),
+            input.registrations[3].credential,
+          ),
+        );
+        assert.equal(await registration({ ...ref, applicationId: randomId() }), null);
+        await assert.rejects(decisions({ ...ref, applicationId: randomId() }));
         const openHistory = await history(ref);
         assert.deepEqual(openHistory.receipt, before);
         assert.deepEqual(
@@ -125,6 +153,10 @@ test(
         const audited = await verifyRound(net, deployment, manifest);
         assert.deepEqual(audited.info, info);
         assert.equal(audited.receipt.currentFund, funds[3]);
+        const afterExit = await decisions(ref);
+        assert.equal(afterExit.current.exitRank, exitRank);
+        assert.deepEqual(afterExit.current.funds, funds);
+        assert.deepEqual(afterExit.lists, report.lists);
         const finalHistory = await history(ref);
         assert.deepEqual(finalHistory.receipt, audited.receipt);
         assert.deepEqual(finalHistory.changes.slice(0, 2), openHistory.changes);

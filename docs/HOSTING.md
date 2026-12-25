@@ -7,6 +7,27 @@ Both apps are static sites. Each one reads Base Sepolia directly from the public
 | Independent verifier | `apps/verifier/dist` | `/` receipt · `/check/` one-fact check | `VITE_STUDENT_URL` |
 | Student app | `apps/student/dist` | `/` credential and receipt · `/present/` answer a request | `VITE_VERIFIER_URL` |
 
+## Release both existing Workers together
+
+From a clean checkout on `main`, use Node 24, npm 10+ and Foundry. These commands leave both upload folders on your machine.
+
+```sh
+npm ci --ignore-scripts
+npm run check
+npm run build:sites
+```
+
+The default build pins the repository's development contract. For a new pitch contract, first confirm the pitch manifest and set `ONEMORE_DEPLOYMENT=pitch` for both build and verification. The development receipt shortcut only appears for a matching development deployment. A pitch link needs a fresh pitch round.
+
+| Upload only this folder | Existing Worker |
+| --- | --- |
+| `apps/verifier/dist/` | `onemore-verify-aryan.aruu13579.workers.dev` |
+| `apps/student/dist/` | `onemore-student-aryan.aruu13579.workers.dev` |
+
+After uploading both folders including their `_headers` files, run `npm run verify:sites` from the same checkout with the same environment. This compares the served pages and assets byte for byte with the build and checks the HTML security and referrer headers. A mismatch can also indicate a CDN rewrite. Inspect the named path before using the demo links. This command performs no uploads.
+
+Set both `VITE_STUDENT_URL` and `VITE_VERIFIER_URL` in the shell to override the existing addresses for another pair of hosts. Use separate HTTPS origins. The verifier and student app use Web Locks for single-use requests and withdrawal coordination. Use a current browser with site storage enabled.
+
 ## 1. Choose both addresses first
 
 Each app links to the other: receipt QR codes point at the verifier, and verifier requests point at the student app. Both URLs are baked into the build, so choose them before building.
@@ -57,7 +78,7 @@ Upload the whole `dist` folder for each app, including `_headers`.
 1. Open `https://<verifier>/?roundId=…&applicationId=…` for a published sample round from `docs/DEPLOYMENT.md`. It should show rank 4, Waitlisted.
 2. In the browser's dev tools, check that the response has `Content-Security-Policy` and `Referrer-Policy: no-referrer` headers.
 3. Turn on flight mode, then select **Check again**. It must say **Unable to verify** and never show a sample result.
-4. Import a student kit on the phone and open **Show receipt QR**. Scanning it from a second phone should open the hosted verifier.
+4. Import a student kit for the pinned contract on the phone and open **Show receipt QR**. Scanning it from a second phone should open the hosted verifier.
 
 ## Security headers
 

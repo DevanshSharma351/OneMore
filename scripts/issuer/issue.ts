@@ -26,7 +26,7 @@ import { issueCredential, publicRegistration, randomBytes32 } from '@onemore/cre
 import { toJson } from '@onemore/credentials/codec';
 import { five } from '@onemore/matcher';
 import { deploymentTarget, readPublicRecord, run } from '../deploy/commands.ts';
-import { privateDirectory } from '../deploy/wallet.ts';
+import { ensurePrivateDirectory, privateDirectory } from '../deploy/wallet.ts';
 import { eligibility, publication } from '../round/example.ts';
 import { deploymentSchema, preflight } from '../round/input.ts';
 
@@ -42,7 +42,8 @@ await run(async () => {
 
   const deployment = deploymentSchema.parse(readPublicRecord(deploymentFile));
   // A's ensurePrivateDirectory checks POSIX modes, which Windows cannot report.
-  mkdirSync(privateDirectory, { recursive: true, mode: 0o700 });
+  if (process.platform === 'win32') mkdirSync(privateDirectory, { recursive: true });
+  else ensurePrivateDirectory();
   const file = (suffix: string) => new URL(privatePrefix + label + suffix, privateDirectory);
   const inputFile = file('.round.json');
   const holdersFile = file('.holders.json');
@@ -130,7 +131,9 @@ await run(async () => {
       mode: 0o600,
     });
 
-  console.log(`Issued ${label} on chain ${deployment.chainId} · ${plan.alternatives.length} exits checked`);
+  console.log(
+    `Issued ${label} on chain ${deployment.chainId} · ${plan.alternatives.length} exits checked`,
+  );
   console.log(
     'Registration closes',
     new Date(Number(policy.registrationDeadline) * 1000).toISOString(),

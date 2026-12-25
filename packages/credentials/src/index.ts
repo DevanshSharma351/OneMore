@@ -35,7 +35,7 @@ export interface TypedSigner {
   signTypedData: (typed: any) => Promise<Hex>;
 }
 
-/** The holder's private copy. All four openings are secret until the holder chooses one. */
+/** The holder's private copy. Registration may publish a subset of the openings. */
 export interface HolderBundle {
   kind: 'onemore/holder-bundle';
   schemaVersion: typeof SCHEMA_VERSION;
@@ -244,7 +244,7 @@ export async function verifyFact(p: FactPresentation, o: VerifyOptions): Promise
     request.expiresAt !== o.request.expiresAt
   )
     return fail('wrong-request');
-  if (o.now > request.expiresAt) return fail('request-expired');
+  if (o.now >= request.expiresAt) return fail('request-expired');
   if (o.isUsed(request.challenge)) return fail('challenge-used');
   if (o.expectedFund !== undefined && opening.fund !== o.expectedFund) return fail('wrong-fund');
   if (

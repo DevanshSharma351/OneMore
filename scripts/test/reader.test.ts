@@ -4,6 +4,7 @@ import { test } from 'node:test';
 import { zeroHash } from 'viem';
 import {
   createReceiptReader,
+  verifyList,
   eventWindow,
   logRanges,
   receiptLink,
@@ -121,4 +122,32 @@ test('the production reader rejects local manifests and insecure public RPCs', (
   assert.throws(() =>
     createReceiptReader({ ...d, chainId: 84532 }, 'https://example.org', { local: true }),
   );
+});
+
+test('decision explanations require supported awards and a real shortage even for unknown answers', () => {
+  const list = { funds: [0, 1, 2, 255, 3], shortages: [0, 0, 0, 15, 0] } as const;
+  const masks = [
+    [3, 8],
+    [6, 8],
+    [4, 8],
+    [1, 8],
+    [8, 0],
+  ] as const;
+  assert.deepEqual(verifyList(list, masks, 0, list)[3]?.excluded, ['First-year']);
+  assert.throws(
+    () =>
+      verifyList(
+        list,
+        masks.map(([yes]) => [yes, 0]),
+        0,
+        list,
+      ),
+    /Insufficient/,
+  );
+  assert.throws(() => verifyList({ ...list, funds: [0, 0, 2, 255, 3] }, masks, 0, list), /award/);
+  assert.throws(
+    () => verifyList({ ...list, shortages: [0, 0, 0, 31, 0] }, masks, 0, list),
+    /group/,
+  );
+  assert.throws(() => verifyList(list, masks, 3, list), /departure/);
 });
