@@ -41,7 +41,7 @@ BASE_SEPOLIA_RPC_URL=https://base-sepolia-rpc.publicnode.com npm run verify:base
 
 The deployment check compares the original creation transaction with the compiled code, the onchain runtime hash with the manifest, and the recorded coordinator with the deployer. For each round the verifier checks the deadline, opening logs, every approved decision and the sample receipt. This is a reproducible local comparison. Explorer source verification is separate.
 
-Both sample pages were checked in a browser at phone widths, including opening their details and refreshing a live result. A physical second device, hosted independent verifier and student wallet flow still need an integration rehearsal.
+Both sample pages were checked in a browser at phone widths, including opening their details and refreshing a live result. A physical second device, hosted unified application and student wallet flow still need an integration rehearsal.
 
 ## Replay the five outcomes
 

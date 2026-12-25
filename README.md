@@ -1,6 +1,6 @@
 # OneMore
 
-[Team status and remaining work](PROJECT-STATUS.md) · [Build and verify both sites](docs/HOSTING.md)
+[Team status and remaining work](PROJECT-STATUS.md) · [Build and verify the app](docs/HOSTING.md)
 
 When a student gives up a tuition waiver, can another student use it? OneMore records the original offer, the reason for waiting and every permitted replacement before anyone withdraws. A student can then check the outcome with the same application reference, even if the college portal is offline.
 
@@ -8,40 +8,25 @@ This is a **ChainShift PS-04 prototype** with five fictional applicants and four
 
 **Developers** can start with the [shared signing and receipt protocol](docs/PROTOCOL.md), [signed Kabir example](packages/shared/examples/v1.json) and [operator guide](docs/OPERATIONS.md). For the walkthrough, use the [two-minute demonstration](docs/REHEARSAL.md).
 
-## Check a live receipt
+## Open the app
 
-The [development contract](https://sepolia.basescan.org/address/0xCd83794f9d4B8a9Df746ad8dD68e240D7F6B6E7B) is live on Base Sepolia. Use Node 24 to read the two public rounds without a wallet, private files or Foundry.
+Use Node 24 and npm 10 or newer. Start OneMore from the repository root.
 
 ```sh
 npm ci --ignore-scripts
-npm run preview:base
+npm run dev
 ```
 
-Open the printed URL. Choose Isha’s or Zoya’s round to check Kabir’s receipt. For a phone on the same trusted Wi-Fi use `npm run preview:base -- --phone`. The browser reads the public chain directly. See [deployment evidence](docs/DEPLOYMENT.md) for the manifests, opening transactions and reproducible checks.
+Open [localhost:5173](http://localhost:5173). The [unified application](apps/onemore) uses one server for all five routes.
 
-With Foundry installed, run `npm run replay:base` to test all four withdrawals and the no-exit deadline against a local copy of the public rounds. It needs no signing keys or test ETH. The public records stay unchanged.
+- **Overview** reads the public sample rounds on [Base Sepolia](docs/DEPLOYMENT.md). Select a round to see funding, priority ranks and how many people are waiting.
+- **Receipts** accepts a receipt URL. You can also choose a sample without a wallet. Expand **Why this result? Compare outcomes** and compare exits 3 and 5. Only the recorded result reflects an actual withdrawal.
+- **Verify** accepts the same link or a round ID. Request one answer. The holder reviews it and can sign or decline. The verifier checks the two signatures and compares the credential digest to registration separately.
+- **Wallet** takes a fictional student kit. The coordinator can prepare kits with `npm run issue -- <fresh-label>` and publish a round using the [operator guide](docs/OPERATIONS.md). Keep the files private. Use test wallets only.
 
-## Use the student app and verifier
+Run `npm run build:app` to produce one static release in `apps/onemore/dist/`. See the [hosting guide](docs/HOSTING.md) for preview, deployment and public verification. The earlier standalone Workers use a different test contract and have not been updated to the unified build.
 
-| App | Hosted at | What it does |
-| --- | --- | --- |
-| [Independent verifier](apps/verifier) | [onemore-verify-aryan](https://onemore-verify-aryan.aruu13579.workers.dev) | Checks a receipt or a single shared fact, with no wallet or account |
-| [Student app](apps/student) | [onemore-student-aryan](https://onemore-student-aryan.aruu13579.workers.dev) | Holds a credential, shares one fact and gives up a waiver |
-
-The hosted copies currently read a **separate test contract**, `0xDE28c0a5F385F1baa32e89bFb0777e125C2c992c`, so they won't find the public development rounds above. To run both apps against the development contract, use two terminals:
-
-```sh
-npm run dev -w @onemore/verifier   # http://localhost:5173
-npm run dev -w @onemore/student    # http://localhost:5174
-```
-
-In the development verifier, choose **Try a live fictional receipt**. Open **Why this result? Compare outcomes**. The verifier reads all approved lists and the five public evidence masks at one checked block. Choose rank 3 to see four funded students and rank 5 to see three. Comparisons never send transactions or change the recorded receipt. Expand **Receipt details** for confirmed history.
-
-To check one fact, open **Check one fact** in the verifier and choose a round and a fund. The student opens the request, signs that one answer and sends it back. The verifier checks the signatures itself, against the issuer and policy stored on chain. The presentation opens only the requested answer. Prior public registration can reveal additional answers. The verifier separately checks whether the exact credential digest was registered.
-
-The student app needs a credential file. `npm run issue -- <label>` creates five fictional students, with their credential files in `.local/`. Those files contain disposable test keys: never commit or upload them. The coordinator then publishes the round as described in the [operator guide](docs/OPERATIONS.md).
-
-Run `npm run build:sites` to build both apps for the listed hosts and `npm run verify:sites` after upload to compare both sites against those files. Both apps read public servers directly and switch to a backup if one fails. If none can be reached, they say **Unable to verify**. See the [hosting guide](docs/HOSTING.md) for builds, contract choice and security headers.
+The standalone operator preview remains available through `npm run preview:base`. With Foundry installed, `npm run replay:base` checks all four exits and the no-exit deadline on a local fork. Neither command changes public records.
 
 ## Run the decision engine
 
@@ -77,5 +62,5 @@ After Isha leaves, a vacancy-only refill leaves Hostel empty. Reassigning Arjun 
 
 - `npm run test:protocol` checks the shared example with viem alone. `npm run check` also checks formatting, the generated ABI, strict TypeScript, matcher tests, Foundry tests and real Anvil transactions.
 - Run `npm run test:exhaustive` to compare all 1,048,576 possible matrices and their one-exit lists against a second algorithm. A separate test checks all 512 possible completions of the nine hidden answers, across the opening and four exits. All 2,560 comparisons concern recipient membership. The onchain verifier checks eligibility, priority and continuity. The lowest fund-ID tie-break is a display choice made by the matcher.
-- [Test evidence and trust assumptions](docs/VERIFICATION.md) cover failures, gas, privacy and scope. Neither the reference CLI nor its fixtures are the end-user app. Developer B owns the two apps, issuer and wallet UX.
+- [Test evidence and trust assumptions](docs/VERIFICATION.md) cover failures, gas, privacy and scope. The operator CLI and private fixtures stay outside the app.
 - The public test network is [Base Sepolia](https://docs.base.org/get-started/connect-to-base), chain 84532. Pin the [confirmed development contract](packages/shared/deployments/84532/contract.json) for integration. Keep the offline vector and local Anvil manifests out of a deployed verifier.

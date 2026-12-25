@@ -31,7 +31,7 @@ npm run round -- read dev-zoya
 npm run preview:base
 ```
 
-For QR codes on trusted private Wi-Fi, use `npm run preview:base -- --phone`. Scan from a second device with internet access. The computer serves only the preview files. Each browser calls `https://sepolia.base.org` directly. Open **Receipt details** to retrieve confirmed event links. The public preview has no RPC proxy, private endpoint, local fallback or signing route. Stop with Ctrl+C. This is a development test on a private network. The independent verifier needs its own HTTPS hosting.
+For QR codes on trusted private Wi-Fi, use `npm run preview:base -- --phone`. Scan from a second device with internet access. The computer serves only the preview files. Each browser calls `https://sepolia.base.org` directly. Open **Receipt details** to retrieve confirmed event links. The public preview has no RPC proxy, private endpoint, local fallback or signing route. Stop with Ctrl+C. This is a development test on a private network. Use the unified HTTPS build for a hosted verifier.
 
 With Foundry installed, `npm run verify:base` recompiles the contract, checks the creation transaction against the compiled bytecode and compares the deployed code hash and coordinator to the public record. For each manifest it checks the opening event, deadline, all approved lists and the sample receipt at a single block. To compare providers, rerun with `BASE_SEPOLIA_RPC_URL` set to another trusted Base Sepolia HTTPS RPC. This override affects the operator commands only.
 
@@ -63,7 +63,7 @@ npm run deploy:base -- --pitch
 npm run verify:base -- --pitch
 ```
 
-This uses `packages/shared/deployments/84532/pitch/` for public manifests and `.local/pitch.base-sepolia-deployment.tx` for deployment recovery. Review the new address with both developers. Configure both apps with that confirmed contract before collecting fresh signatures. Each signature is bound to its contract.
+This uses `packages/shared/deployments/84532/pitch/` for public manifests and `.local/pitch.base-sepolia-deployment.tx` for deployment recovery. Review the new address with both developers. Configure the unified app with that confirmed contract before collecting fresh signatures. Each signature is bound to its contract.
 
 For a pitch round named `live-isha`, place the team-signed input in `.local/pitch.live-isha.round.json`. Use the student app with the actual test holder wallets. For synthetic practice only, `npm run round -- prepare live-isha --pitch` generates fresh inputs and stores disposable accounts in `.local/pitch.live-isha.holders.json`. Choose just one source of input.
 

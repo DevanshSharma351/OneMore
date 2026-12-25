@@ -34,7 +34,7 @@ All five schemas use JSON Schema draft 2020-12. Import a schema with a path such
 | --- | --- | --- |
 | `FactPresentation` | B's holder app shares one opening with the intended private verifier | `fact` in the [offline vector](../packages/shared/examples/v1.json) |
 | `RoundInput` | B supplies A with a local-only signed file | Generate locally with `npm run round -- prepare <fresh-label>` on a machine with the development manifest. Keep the result private. |
-| `Deployment` | A supplies the trusted contract for both apps | [Development deployment](../packages/shared/deployments/84532/contract.json) |
+| `Deployment` | A supplies the trusted contract for every page | [Development deployment](../packages/shared/deployments/84532/contract.json) |
 | `RoundManifest` | A supplies a confirmed round and sample reference | [Isha](../packages/shared/deployments/84532/dev-isha.json) or [Zoya](../packages/shared/deployments/84532/dev-zoya.json) |
 | `Receipt` | B reads the current result from the pinned contract | `expected.waitlisted` in the offline vector or `npm run round -- read dev-isha` |
 
