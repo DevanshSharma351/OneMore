@@ -414,3 +414,25 @@ details[open] {
     flex-direction: column;
   }
 }
+
+#watch-row {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  cursor: pointer;
+  color: #504d60;
+  font-weight: 500;
+  font-size: 14px;
+  margin: 12px 0 -8px;
+  min-height: 44px;
+}
+#watch {
+  accent-color: var(--violet);
+  width: 19px;
+  height: 19px;
+  min-height: 0;
+  flex: none;
+  margin: 0;
+  padding: 0;
+}

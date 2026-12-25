@@ -29,6 +29,21 @@ const proof = document.querySelector<HTMLElement>('#proof')!;
 const readDecision = decisionReader(deployment);
 const readHistory = historyReader(deployment);
 
+const watch = document.querySelector<HTMLInputElement>('#watch')!;
+const watchRow = document.querySelector<HTMLElement>('#watch-row')!;
+let timer: number | undefined;
+let last: Receipt | undefined;
+
+function schedule() {
+  window.clearTimeout(timer);
+  if (watch.checked && !document.hidden && !retry.disabled)
+    timer = window.setTimeout(() => void refresh(true), 15_000);
+}
+
+function checkedAt() {
+  return 'Read from Base Sepolia at ' + new Date().toLocaleTimeString();
+}
+
 function render(receipt: Receipt) {
   if (!receipt.included) {
     result.replaceChildren(
@@ -56,7 +71,7 @@ function render(receipt: Receipt) {
       ['At opening', statusLabel(receipt.openingStatus, receipt.openingFund)],
       ['Current result', statusLabel(receipt.currentStatus, receipt.currentFund)],
     ]),
-    el('p', 'Read from Base Sepolia at ' + new Date().toLocaleTimeString(), 'checked'),
+    el('p', checkedAt(), 'checked'),
   );
 }
 
@@ -121,9 +136,9 @@ function prepareDecision(ref: ReceiptRef, receipt: Receipt) {
   };
 }
 
-async function refresh() {
-  retry.disabled = true;
-  retry.textContent = 'Checking…';
+function clearReceipt() {
+  last = undefined;
+  watchRow.hidden = true;
   decision.hidden = true;
   decision.open = false;
   decision.ontoggle = null;
@@ -135,13 +150,36 @@ async function refresh() {
   details.open = false;
   details.ontoggle = null;
   refs.replaceChildren();
-  result.replaceChildren(
-    el('p', 'Application receipt', 'eyebrow'),
-    el('h1', 'Checking the chain…'),
-  );
+}
+
+async function refresh(automatic = false) {
+  if (retry.disabled) return;
+  window.clearTimeout(timer);
+  retry.disabled = true;
+  retry.textContent = 'Checking…';
+  if (!automatic) {
+    clearReceipt();
+    result.replaceChildren(
+      el('p', 'Application receipt', 'eyebrow'),
+      el('h1', 'Checking the chain…'),
+    );
+  }
   try {
     const ref = parseReceiptLink(new URL(location.href));
     const receipt = await readReceipt(ref);
+    // Leave the comparison, open history and keyboard focus alone on unchanged reads.
+    if (
+      last &&
+      (Object.keys(receipt) as (keyof Receipt)[]).every((key) => last![key] === receipt[key])
+    ) {
+      result.querySelector('.checked')!.textContent = checkedAt();
+      retry.textContent = 'Check again';
+      return;
+    }
+    if (automatic) clearReceipt();
+    watchRow.hidden = !receipt.included || receipt.phase === Phase.Final;
+    if (watchRow.hidden) watch.checked = false;
+    if (receipt.included) last = receipt;
     render(receipt);
     prepareDecision(ref, receipt);
     prepareHistory(ref, receipt.phase);
@@ -188,6 +226,8 @@ async function refresh() {
     details.hidden = false;
     retry.textContent = 'Check again';
   } catch {
+    clearReceipt();
+    watch.checked = false;
     // Never substitute a sample: a failed or mismatched read is shown as a failure.
     result.replaceChildren(
       el('p', 'Application receipt', 'eyebrow'),
@@ -201,12 +241,20 @@ async function refresh() {
     retry.textContent = 'Retry';
   } finally {
     retry.disabled = false;
+    schedule();
   }
 }
 
 if (location.search || location.hash) {
   document.querySelector<HTMLElement>('#receipt')!.hidden = false;
-  retry.addEventListener('click', refresh);
+  retry.disabled = false;
+  watch.checked = false;
+  watch.onchange = schedule;
+  document.addEventListener('visibilitychange', () => {
+    if (!document.hidden && watch.checked) void refresh(true);
+    else schedule();
+  });
+  retry.addEventListener('click', () => void refresh());
   window.addEventListener('pageshow', (e) => {
     if (e.persisted && !retry.disabled) void refresh();
   });
