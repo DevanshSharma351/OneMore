@@ -19,7 +19,7 @@ npm run round -- read-local isha
 npm run round -- read-local zoya
 ```
 
-Both should begin with rank 4, status 2 and fund 255. Isha's round changes to status 3 and fund 0. Zoya's stays at status 2 and fund 255. Both finish in phase 3. Stop with `quit`. Each restart creates fresh addresses and IDs. The old manifests cease to be valid when that node stops.
+Both should begin with rank 4, status 2 and fund 255. Isha's round changes to status 3 and fund 0. Zoya's stays at status 2 and fund 255. Both finish in phase 3. The terminal shows the five-person table before and after each exit. Stop with `quit` to close the preview and remove unchanged local manifests. Each restart creates fresh addresses and IDs. Discard old receipt URLs when the node stops.
 
 ## Read a public round
 

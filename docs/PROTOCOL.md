@@ -8,7 +8,8 @@
 | viem contract calls and events | [`@onemore/shared/abi`](../packages/shared/src/generated/oneMore.ts) |
 | One signed Kabir example, digests and receipt | [v1.json](../packages/shared/examples/v1.json) |
 | Runnable signing and encoding checks | [protocol.test.ts](../scripts/test/protocol.test.ts) |
-| JSON schemas for editor validation | [Local round input](../packages/shared/schema/round-input.schema.json) · [Public manifest](../packages/shared/schema/round-manifest.schema.json) |
+| Private JSON schemas | [One-fact presentation](../packages/shared/schema/fact-presentation.schema.json) · [Local round input](../packages/shared/schema/round-input.schema.json) |
+| Public JSON schemas | [Deployment](../packages/shared/schema/deployment.schema.json) · [Round manifest](../packages/shared/schema/round-manifest.schema.json) · [Receipt](../packages/shared/schema/receipt.schema.json) |
 | Browser-safe receipt links and pinned reads | [`@onemore/shared/reader`](../packages/shared/src/reader.ts) |
 | Confirmed chain, contract and two live samples | [Base Sepolia development records](DEPLOYMENT.md) |
 | Contract interface | [IOneMore.sol](../contracts/src/IOneMore.sol) |
@@ -24,6 +25,20 @@ npm run test:protocol
 Use Node 24 and npm workspaces. No Foundry install, wallet, or live chain is required for that check. The example is an offline test vector at its fixed `asOf` time. Its domain address is a dummy signing input. Never send a transaction there. Import examples only in tests and explicit local development.
 
 Run `npm run preview:base` to compare your own receipt against both live development samples. For a wallet rehearsal, sign a fresh round with test accounts you control. The published sample holder keys stay private to their operator.
+
+### Which file goes where
+
+All five schemas use JSON Schema draft 2020-12. Import a schema with a path such as `@onemore/shared/schema/receipt.schema.json`. The schema files describe the transport format and contain no example records. Run `npm run schema:check` to detect drift.
+
+| Payload | Producer and consumer | Valid example |
+| --- | --- | --- |
+| `FactPresentation` | B's holder app shares one opening with the intended private verifier | `fact` in the [offline vector](../packages/shared/examples/v1.json) |
+| `RoundInput` | B supplies A with a local-only signed file | Generate locally with `npm run round -- prepare <fresh-label>` on a machine with the development manifest. Keep the result private. |
+| `Deployment` | A supplies the trusted contract for both apps | [Development deployment](../packages/shared/deployments/84532/contract.json) |
+| `RoundManifest` | A supplies a confirmed round and sample reference | [Isha](../packages/shared/deployments/84532/dev-isha.json) or [Zoya](../packages/shared/deployments/84532/dev-zoya.json) |
+| `Receipt` | B reads the current result from the pinned contract | `expected.waitlisted` in the offline vector or `npm run round -- read dev-isha` |
+
+Passing JSON validation only establishes the shape. The verifier still checks signatures, audience, challenge, expiry and the selected commitment. Use the pinned chain reader for decisions and A's preflight for registration. A JSON file alone cannot establish eligibility or a current award.
 
 ## Who builds what
 

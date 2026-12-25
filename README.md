@@ -1,10 +1,10 @@
 # OneMore
 
-When a student gives up a tuition waiver, can another student use it? OneMore records the original offer, the reason for waiting and every permitted replacement before anyone withdraws. A student can then check the outcome with the same private application reference, even if the college portal is offline.
+When a student gives up a tuition waiver, can another student use it? OneMore records the original offer, the reason for waiting and every permitted replacement before anyone withdraws. A student can then check the outcome with the same application reference, even if the college portal is offline.
 
 This is a **ChainShift PS-04 prototype** with five fictional applicants and four equal ₹25,000 tuition waivers. The contract records decisions. It holds no money and issues no tokens.
 
-**Developers** can start with the [shared signing and receipt protocol](docs/PROTOCOL.md), [signed Kabir example](packages/shared/examples/v1.json) and [operator guide](docs/OPERATIONS.md).
+**Developers** can start with the [shared signing and receipt protocol](docs/PROTOCOL.md), [signed Kabir example](packages/shared/examples/v1.json) and [operator guide](docs/OPERATIONS.md). For the walkthrough, use the [two-minute demonstration](docs/REHEARSAL.md).
 
 ## Check a live receipt
 
