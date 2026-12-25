@@ -19,10 +19,10 @@ npm run dev
 
 Open [localhost:5173](http://localhost:5173). The [unified application](apps/onemore) uses one server for all five routes.
 
-- **Overview** reads the public sample rounds on [Base Sepolia](docs/DEPLOYMENT.md). Select a round to see funding, priority ranks and how many people are waiting.
-- **Receipts** accepts a receipt URL. You can also choose a sample without a wallet. Expand **Why this result? Compare outcomes** and compare exits 3 and 5. Only the recorded result reflects an actual withdrawal.
-- **Verify** accepts the same link or a round ID. Request one answer. The holder reviews it and can sign or decline. The verifier checks the two signatures and compares the credential digest to registration separately.
-- **Wallet** takes a fictional student kit. The coordinator can prepare kits with `npm run issue -- <fresh-label>` and publish a round using the [operator guide](docs/OPERATIONS.md). Keep the files private. Use test wallets only.
+- **Overview** reads the public sample rounds on [Base Sepolia](docs/DEPLOYMENT.md). Select **Isha** in the waiver explorer, then **Zoya**. Watch how the same budget covers four or three students. **Opening** shows the initial list. These comparisons never submit a transaction.
+- **Receipts** accepts a receipt URL. You can also choose a sample without a wallet. Expand **Why this result? Compare outcomes** and compare exits 3 and 5. Use **Save on this device** to keep the two public IDs for a fresh lookup later. Anyone using this browser can open a saved link. Share a QR code or copy the link to check it on another device. **Watch for changes** checks every 15 seconds while visible. It stops on finalization or error.
+- **Verify** accepts the same link or a round ID. Send the request link or QR to the student. The five-minute countdown ends with an option to restart. The holder can import a matching kit in place, review the answer and sign or decline. The verifier checks the two signatures and compares the credential digest to registration separately.
+- **Wallet** accepts a fictional student kit by file, drop or paste. Review the label and round before saving. A kit with a test key is stored in this browser. The coordinator can prepare kits with `npm run issue -- <fresh-label>` and publish a round using the [operator guide](docs/OPERATIONS.md). Keep the files private. Use test wallets only.
 
 Run `npm run build:app` to produce one static release in `apps/onemore/dist/`. See the [hosting guide](docs/HOSTING.md) for preview, deployment and public verification. The earlier standalone Workers use a different test contract and have not been updated to the unified build.
 
