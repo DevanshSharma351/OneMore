@@ -6,6 +6,7 @@ import { presentFact, MAX_REQUEST_TTL } from '@onemore/credentials';
 import { decodeRequest, encodePresentation } from '@onemore/credentials/codec';
 import { el, fundName, qr } from '@onemore/ui/labels';
 
+import { kitImport } from './import-kit.ts';
 import { holderFor, loadKits, type Kit } from './wallet.ts';
 
 const view = document.querySelector<HTMLElement>('#view')!;
@@ -40,12 +41,22 @@ function start() {
   if (now() >= request.expiresAt)
     return fail('Request expired', 'Ask the verifier to start a new check.');
   const round = params.get('round')!.toLowerCase();
-  const kits = loadKits().filter((k) => k.bundle.credential.roundId === round);
-  if (!kits.length)
-    return fail(
-      'No credential for this round',
-      'Import your student kit for this round and scan the request again.',
+  const kits = loadKits().filter((k) => k.bundle.credential.roundId.toLowerCase() === round);
+  if (!kits.length) {
+    view.replaceChildren(
+      el('p', 'Share one fact', 'eyebrow'),
+      el('h1', 'Add a kit to continue'),
+      el(
+        'p',
+        'This request asks about ' +
+          fundName(fund) +
+          '. Add your kit for this round, then review the answer before signing.',
+        'intro',
+      ),
+      kitImport(start, round),
     );
+    return;
+  }
   if (kits.length === 1) return preview(kits[0]!, request, fund);
   view.replaceChildren(
     el('h1', 'Choose your credential'),

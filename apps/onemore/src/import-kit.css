@@ -1,0 +1,47 @@
+.drop-zone {
+  display: grid;
+  position: relative;
+  justify-items: center;
+  gap: 4px;
+  padding: 26px 10px;
+  background: #f6f4ff;
+  border: 1.5px dashed #a694ef;
+  border-radius: 20px;
+  color: #5133be;
+  text-align: center;
+  font-size: 17px;
+}
+.drop-zone span {
+  color: var(--secondary);
+  font-size: 14px;
+  font-weight: 400;
+}
+.drop-zone input {
+  position: absolute;
+  inset: 0;
+  height: 100%;
+  opacity: 0;
+  cursor: pointer;
+}
+.drop-zone:is(:hover, .dragging, :focus-within) {
+  background: #ede8ff;
+  border-color: var(--violet);
+}
+.drop-zone:focus-within {
+  outline: 3px solid var(--violet);
+  outline-offset: 3px;
+}
+#view details.paste-option {
+  border: 0;
+}
+.paste-option summary {
+  font-size: 14px;
+  color: var(--violet);
+  padding: 6px 0;
+}
+.stack [role='status']:empty {
+  display: none;
+}
+.stack button:disabled {
+  cursor: not-allowed;
+}

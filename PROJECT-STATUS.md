@@ -6,12 +6,14 @@ Use `git fetch origin` and branch from `origin/main`. Both developers update thi
 
 ## In progress · experience and deployment
 
-- A · Building a public, read-only waiver walkthrough, local receipt shortcuts and simpler kit import. Next check the two exit paths, privacy boundaries and mobile layout.
+- A · Testing kit import during a proof request, request expiry, and signing flows.
 
 - B · The [unified app](apps/onemore) runs at [localhost:5173](http://localhost:5173). Use [the single-site hosting guide](docs/HOSTING.md). The two legacy Workers still serve a separate test contract. The unified release has not yet been uploaded.
 - Both · Agree on the final HTTPS origin before creating private proof requests. Kits are scoped to browser origin and contract. Reimport a matching fictional kit if the origin changes.
 
 ## Done
+
+- **25 Dec · User experience** — `3565038` added a read-only explorer for every approved outcome. `168fed3` added on-device receipt shortcuts, QR and system sharing. Production Chrome checked five choices at eight widths from 320 to 1366 px, cross-tab removal, reopening, history and offline failure. Only the public reference is saved. No outcomes are cached.
 
 - **25 Dec · Application** — `dee6490` combined the app workspaces. `477d682` added the responsive dashboard, original icons, live allocation panel and reduced-motion support. `1a631f4` connected receipt links, wallet actions, and one-answer verification.
 - **Release checks** — `npm run check` passed 33 Node tests, 38 Foundry tests and 12 integration checks on rerun after an Anvil timeout. The build test checks the five pages, contract pin, policy headers and separation of wallet code. Vite still warns about an externalized Node worker module in a transitive dependency. The tested Chrome signing flows ran successfully.

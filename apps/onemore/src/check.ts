@@ -56,7 +56,7 @@ function fail(title: string, message: string) {
 }
 
 // --- Step 1: the verifier chooses what to ask. ---
-function askForm(prefill?: { roundId?: string | null }) {
+function askForm(prefill?: { roundId?: string | null; fund?: number }) {
   if (!navigator.locks)
     return fail(
       'Secure browser required',
@@ -83,6 +83,7 @@ function askForm(prefill?: { roundId?: string | null }) {
   round.value = prefill?.roundId ?? '';
   const fund = el('select');
   FUNDS.forEach((name, i) => fund.append(new Option(name, String(i))));
+  fund.value = String(prefill?.fund ?? 0);
   const field = el('label', 'Receipt or round ID');
   field.append(round);
   const fundLabel = el('label', 'Ask whether the student qualifies for');
@@ -180,16 +181,49 @@ function showRequest(request: PresentationRequest, roundId: Hex, fund: number) {
       paste.oninput = () => paste.setCustomValidity('');
     }
   };
-  const expires = new Date(Number(request.expiresAt) * 1000).toLocaleTimeString();
+  const timer = el('span', '', 'phase');
+  timer.setAttribute('role', 'timer');
+  const row = el('div', '', 'label');
+  row.append(el('p', 'One-fact check', 'eyebrow'), timer);
+  const copy = el('button', 'Copy request link', 'secondary');
+  copy.onclick = async () => {
+    try {
+      await navigator.clipboard.writeText(link.href);
+      copy.textContent = 'Link copied';
+    } catch {
+      const input = el('input');
+      input.readOnly = true;
+      input.value = link.href;
+      input.setAttribute('aria-label', 'Copy request link manually');
+      copy.replaceWith(input);
+      input.select();
+    }
+  };
+  function tick() {
+    if (!timer.isConnected) return;
+    const seconds = Number(request.expiresAt - now());
+    if (seconds <= 0) {
+      const restart = el('button', 'Start a new check');
+      restart.onclick = () => askForm({ roundId, fund });
+      view.replaceChildren(
+        el('p', 'One-fact check', 'eyebrow'),
+        el('h1', 'Request expired'),
+        el('p', 'Create a fresh request for ' + fundName(fund) + ' to keep going.', 'intro'),
+        restart,
+      );
+      return;
+    }
+    timer.textContent =
+      Math.floor(seconds / 60) + ':' + String(seconds % 60).padStart(2, '0') + ' left';
+    window.setTimeout(tick, 1000);
+  }
+
   view.replaceChildren(
-    el('p', 'One-fact check', 'eyebrow'),
+    row,
     el('h1', 'Eligible for ' + fundName(fund) + '?'),
-    el(
-      'p',
-      'Ask the student to scan this with their phone camera. Expires at ' + expires + '.',
-      'intro',
-    ),
+    el('p', 'Ask the student to scan this code or send them the request link.', 'intro'),
     qr(link.href),
+    copy,
     open,
     el(
       'p',
@@ -199,6 +233,7 @@ function showRequest(request: PresentationRequest, roundId: Hex, fund: number) {
     paste,
     check,
   );
+  tick();
 }
 
 // --- Step 3: check the answer locally, anchored to the chain. ---

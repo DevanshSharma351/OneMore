@@ -18,7 +18,8 @@ import {
   statusLabel,
 } from '@onemore/ui/labels';
 import { deployment, receiptBase } from './config.ts';
-import { addKit, holderFor, loadKits, parseKit, removeKit, type Kit } from './wallet.ts';
+import { kitImport } from './import-kit.ts';
+import { holderFor, loadKits, removeKit, type Kit } from './wallet.ts';
 
 const view = document.querySelector<HTMLElement>('#view')!;
 const chain = pinnedClient(deployment);
@@ -57,65 +58,23 @@ function revertMessage(error: unknown): string {
 
 // ---------- Import ----------
 function importScreen() {
-  const file = el('input');
-  file.type = 'file';
-  file.accept = 'application/json,.json';
-  const paste = el('textarea');
-  paste.placeholder = 'Or paste the kit JSON';
-  paste.setAttribute('aria-label', 'Student kit JSON');
-  paste.autocomplete = 'off';
-  paste.spellcheck = false;
-  paste.oninput = () => {
-    if (paste.value) file.value = '';
-  };
-  file.onchange = () => {
-    if (file.files?.length) paste.value = '';
-  };
-  const go = el('button', 'Add credential');
-  const fileLabel = el('label', 'Student kit file');
-  fileLabel.append(file);
-  const status = el('p');
   const cancel = el('a', '', 'link-out');
   if (loadKits().length) {
     cancel.href = '/wallet/';
     cancel.textContent = 'Return to wallet';
   } else {
-    cancel.href = '/receipt/';
-    cancel.textContent = 'No kit? Check a sample receipt →';
+    cancel.href = '/';
+    cancel.textContent = 'No kit? Explore the demo →';
   }
-  go.onclick = async () => {
-    try {
-      const text = file.files?.[0] ? await file.files[0].text() : paste.value;
-      if (text.length > 100000) throw new Error('This file is too large for a student kit.');
-      const kit = parseKit(text);
-      addKit(kit);
-      localStorage.setItem('onemore.student.active', kit.bundle.credential.applicationId);
-      render();
-    } catch (error) {
-      status.className = 'notice bad';
-      status.textContent =
-        error instanceof Error && error.message.startsWith('This')
-          ? error.message
-          : 'That file is not a OneMore student kit for this contract.';
-    }
-  };
   view.replaceChildren(
     el('p', 'Student wallet', 'eyebrow'),
     el('h1', 'Add your credential'),
     el(
       'p',
-      'Import your college kit. This browser stores a copy. Registration may already have published some answers on Base Sepolia.',
+      'Use the kit your college gave you. You can check the student and round before saving.',
       'intro',
     ),
-    el(
-      'p',
-      'Use a fictional student kit with a test key. Never enter a real wallet key.',
-      'notice',
-    ),
-    fileLabel,
-    paste,
-    go,
-    status,
+    kitImport(render),
     cancel,
   );
 }

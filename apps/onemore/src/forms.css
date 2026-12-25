@@ -112,21 +112,6 @@ textarea {
   min-width: 0;
   max-width: 100%;
 }
-input[type='file'] {
-  padding: 10px;
-  font-size: 14px;
-}
-input::file-selector-button {
-  font: inherit;
-  padding: 10px 13px;
-  font-weight: 600;
-  border-radius: 10px;
-  border: 0;
-  color: #5136bc;
-  background: var(--soft);
-  cursor: pointer;
-  margin-right: 12px;
-}
 textarea {
   min-height: 94px;
   resize: vertical;
