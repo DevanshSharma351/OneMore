@@ -12,6 +12,43 @@ An aid officer needs to know whether a student qualifies for a hostel waiver. A 
 
 > **Testnet only.** All students and institutions are fictional. Rupee amounts describe tuition waivers in the example. The contract holds no money, issues no tokens and moves no assets. Never import real student data or a personal wallet key.
 
+## How it works
+
+```mermaid
+---
+config:
+  look: handDrawn
+  themeVariables:
+    lineColor: "#868e96"
+  flowchart:
+    wrappingWidth: 420
+    nodeSpacing: 40
+    rankSpacing: 36
+---
+flowchart TD
+    apply["<b>1. Students apply for fee waivers</b><br/>Each waiver has its own rules. The college ranks<br/>the students and signs what each one qualifies for."]
+    plan["<b>2. A plan is made for every case</b><br/>Who gets a waiver now, who has to wait,<br/>and what happens if someone with a waiver leaves."]
+    check["<b>3. The contract checks it and makes it public</b><br/>A plan that skips someone unfairly is rejected.<br/>After this, even the college can't change it."]
+    ask{{"<b>4. Does a student give up their waiver?</b>"}}
+
+    apply --> plan --> check --> ask
+
+    ask --> no["<b>No</b><br/>The results stay as they are<br/>and become final after the deadline."]
+    ask --> yes["<b>Yes</b><br/>The contract switches to the plan<br/>already made for exactly this case."]
+
+    yes --> gets["<b>Someone waiting gets in</b><br/>Others may swap waivers to make room.<br/>Nobody who stays loses theirs."]
+    yes --> empty["<b>Or the waiver stays empty</b><br/>This happens only when nobody<br/>left can use it, even with swaps."]
+
+    no --> receipt
+    gets --> receipt
+    empty --> receipt["<b>5. Every student can check their own receipt</b><br/>It shows the result and the reason for it,<br/>even if the college's website is down."]
+
+    classDef default fill:transparent,stroke:#868e96,stroke-width:1.5px
+    classDef win fill:transparent,stroke:#e6a700,stroke-width:3px
+    class gets win
+    linkStyle default stroke:#868e96,stroke-width:1.5px
+```
+
 ## Try the proof, then check the public record
 
 1. **[Try a proof](https://onemore.sharmadevansh7860.workers.dev/wallet/?demo=1)** and choose Hostel. Temporary issuer and holder accounts in your browser sign a fictional credential and one answer. Expand **Inspect the signed message** to find four commitments and just one answer with its salt.
@@ -83,6 +120,11 @@ The contract checks every replacement **before offers open**. A recipient can ac
 | Reproduce | [Deployment manifest](packages/shared/deployments/84532/contract.json) · [ABI](packages/shared/src/generated/oneMore.ts) · [Verification instructions](docs/DEPLOYMENT.md) |
 
 ## Stack
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/media/architecture-dark.svg">
+  <img src="docs/media/architecture-light.svg" alt="College scripts issue private files and publish plans to the OneMore contract. The browser app holds the student’s wallet, checks single answers and shows public results.">
+</picture>
 
 **Student interface** — The [browser app](apps/onemore) keeps navigation mounted while screens change. It supports QR sharing, saved public references, live receipt checks, dark mode and reduced motion.
 
