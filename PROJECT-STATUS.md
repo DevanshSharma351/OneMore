@@ -1,6 +1,6 @@
 # OneMore | Team status
 
-**25 December 2026 · Integration day · Work from [main](https://github.com/DevanshSharma351/OneMore/tree/main)**
+**26 December 2026 · Release checks · Work from [main](https://github.com/DevanshSharma351/OneMore/tree/main)**
 
 Use `git fetch origin` and branch from `origin/main`. Both developers update this file at each handoff, after a deployment and when a blocker changes. Record the commit, test or public transaction and the next owner. Keep keys, kits, private inputs and unpublished recordings out of Git.
 
@@ -10,6 +10,8 @@ Use `git fetch origin` and branch from `origin/main`. Both developers update thi
 - Both · Agree on the final HTTPS origin before creating private proof requests. Kits are scoped to browser origin and contract. Reimport a matching fictional kit if the origin changes.
 
 ## Done
+
+- **26 Dec · Navigation** — `3d015d0` coordinates a glass selector with cross-document transitions and keeps the signing pages separate. `a0ba0c6` reserves space for the verified allocations on Overview. Chrome checked all tabs, rapid navigation, Back and Forward, repeated taps with a form in progress, and reduced motion. Loading and verified cards had identical heights at 390 px. All 85 project checks passed. Browsers without cross-document view transitions use standard links. Include iPhone Safari motion in the physical phone rehearsal.
 
 - **25 Dec · Wallet and verification** — `a96d4d7` added file drop, kit preview, in-place import for an outstanding request, a copyable request link and a five-minute countdown. Chrome with synthetic credentials checked expiry and restart, wrong-round rejection, malformed and oversized files, no save before confirmation, review before signing and simultaneous replay rejection.
 - **25 Dec · Live receipts** — `4de8e67` added opt-in checks every 15 seconds while visible. Local Anvil and Chrome confirmed both exits on the original receipt. Unchanged checks kept the selected comparison open. Finalization cleared it and stopped the timer. Failed reads clear results. Recheck on a physical phone after publishing, including camera scanning and native sharing.
