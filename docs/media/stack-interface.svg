@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="582" height="34" viewBox="0 0 582 34" text-anchor="middle" fill="#fff" font-family="DejaVu Sans, Arial, sans-serif" font-size="12" letter-spacing="1.5">
+  <title>Language TypeScript · Build Vite · UI HTML + CSS</title>
+  <rect x="0" width="110" height="34" fill="#52545a"/>
+  <text x="55.0" y="22" font-weight="400">LANGUAGE</text>
+  <rect x="110" width="130" height="34" fill="#315b95"/>
+  <text x="175.0" y="22" font-weight="700">TYPESCRIPT</text>
+  <rect x="246" width="80" height="34" fill="#52545a"/>
+  <text x="286.0" y="22" font-weight="400">BUILD</text>
+  <rect x="326" width="70" height="34" fill="#7051b0"/>
+  <text x="361.0" y="22" font-weight="700">VITE</text>
+  <rect x="402" width="50" height="34" fill="#52545a"/>
+  <text x="427.0" y="22" font-weight="400">UI</text>
+  <rect x="452" width="130" height="34" fill="#18694e"/>
+  <text x="517.0" y="22" font-weight="700">HTML + CSS</text>
+</svg>

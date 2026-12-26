@@ -1,4 +1,23 @@
-# A two-minute demonstration of the decision
+# Five-minute ChainShift walkthrough
+
+Use the [six slides](submission/OneMore.pptx). Download the [captioned recording](submission/OneMore.mp4) before presenting. Use only synthetic data. The examples below require no transactions.
+
+| Time | On screen | What to explain |
+| --- | --- | --- |
+| 0:00–0:35 | Home | A student needs to answer one eligibility question. Why hand over the entire file? |
+| 0:35–1:35 | Try a proof | Choose Hostel, review what will travel, sign and open the message. The temporary issuer and holder are local. One opening and four commitments reach the verifier. |
+| 1:35–2:05 | Change the answer, then Reuse the proof | The signature binds the answer through its commitment. The verifier also checks the unused request. |
+| 2:05–3:05 | Inspect a Base Sepolia receipt, then What did I publish? | Switch to the separate onchain record. Follow the transaction. Consent made two of this applicant’s answers public. |
+| 3:05–4:20 | Explore round | Show why rank 4 waits. Compare the rank 3 exit that frees General with the rank 5 exit that leaves First-year unused. Both are approved previews. |
+| 4:20–5:00 | Return to the receipt and choose Verify eligibility | Explain how a live request pins the application and the college issuer. The same receipt remains checkable after the issuer stops serving requests. |
+
+**Three questions to rehearse**
+
+- **Why use a chain?** Two sponsors approve the policy. The contract checks all permitted replacements before offers open, and the original receipt remains independently readable.
+- **What stays private?** Only one opening goes in the presentation. The signed identifiers are linkable. Registration separately publishes selected answers permanently.
+- **What would a pilot need?** A real issuer, institutional review of the disclosure rules, stronger key custody, revocation handling and independent security review. The testnet example moves no money.
+
+## Optional two-minute withdrawal rehearsal
 
 The question for the audience is simple. Can a fourth student keep a tuition waiver when a recipient leaves? Show both outcomes with Kabir’s original receipt visible.
 

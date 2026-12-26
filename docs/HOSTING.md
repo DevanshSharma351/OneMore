@@ -17,9 +17,9 @@ Open [localhost:5173](http://localhost:5173). The dev server binds to loopback. 
 | --- | --- |
 | `/` | Landing page, task guide and appearance switch. Legacy receipt queries open the receipt page. |
 | `/overview/` | Explore a sample or linked receipt on the configured contract. Add `?practice=1` for an editable local simulation. |
-| `/wallet/` | Import a fictional student kit, inspect public disclosures, display a receipt QR or withdraw. |
-| `/receipt/` | Look up two receipt IDs, compare approved exits, inspect public history or copy a link. |
-| `/check/` | Choose a round, request one fact and verify the student's reply. |
+| `/wallet/` | Import a fictional student kit, display a receipt QR or withdraw. Add `?demo=1` for a temporary local proof. |
+| `/receipt/` | Check a decision, public consent, approved exits and history using a receipt link. |
+| `/check/` | Ask any applicant in a round or restrict the question to one receipt. |
 | `/present/` | Review a pending request, choose a matching credential and sign or decline. |
 
 ## Build once
@@ -50,7 +50,7 @@ From the landing page, switch themes with the keyboard and reload to confirm per
 
 1. Open **Live rounds** in Overview. Switch demo rounds, open rank 4's receipt and compare exits 3 and 5. Disable connectivity, press **Check again**, and confirm that the award disappears.
 2. Open Wallet and import only a fictional kit for the pinned address. Credentials live in that browser origin. A kit from an old origin requires a manual reimport. Do not use real keys or personal information.
-3. In Verify, paste a receipt or select the appropriate round. Have the holder open the request, review the exact answer and sign. Return the answer to the requesting browser. A second use should fail. Use a browser with site storage and Web Locks.
+3. In Verify, paste a receipt to require the same application or select a round for an open question. Have the holder open the request, review the exact answer and sign. Return the answer to the requesting browser. A second use should fail. Use a browser with site storage and Web Locks.
 4. Use fresh on-chain test rounds for the withdrawal rehearsal. Local Practice cannot sign or withdraw. Confirm the same QR works after the authorized wallet withdraws. Keep the two live pitch rounds unused.
 
 ## Privacy and availability

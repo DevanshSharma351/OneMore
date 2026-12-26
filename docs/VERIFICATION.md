@@ -12,6 +12,12 @@ Reproduce with `npm run check` and `npm run demo` from the root. These are engin
 | Transactions | [Anvil tests](../scripts/test/round.integration.ts) send real signed transactions to a disposable local chain, check all five scenarios and event history, resume a partial round, detect a duplicate retry and fail on a disconnected RPC. |
 | Reader | [Link checks](../scripts/test/reader.test.ts) and the [local preview test](../scripts/test/preview.integration.ts) check QR field restrictions, read-only RPC access, no local file route, unchanged application references, and failure on a wrong code hash or disconnected chain. |
 
+## Browser and registration checks
+
+With desktop Chrome installed, run `npm run test:browser` for the network-blocked journey or `npm run test:browser -- --live` to include the first configured public sample. The live check verifies consent, creates an application-specific challenge locally and opens the matching kit prompt. It sends no transaction.
+
+The public disclosure panel reads the original registration event and direct transaction at the pinned contract. It matches the transaction and block hashes, compares the credential with the registered digest and round policy, verifies issuer and holder signatures, and recomputes each published commitment and disclosure mask. An unavailable historical transaction or an indirect registration cannot produce a verified panel. This is historical evidence, independent of a fresh holder proof.
+
 ## Full matrix check
 
 Run `npm run test:exhaustive` for the longer, offchain check. A separate [augmenting-path algorithm](../scripts/test/exhaustive.ts) agreed on membership for all 1,048,576 possible eligibility matrices and their 4,007,197 legal one-recipient exits. All 5,055,773 lists also passed the independent checks for eligibility, uniqueness, shortage witnesses, exit coverage and continuing recipients. This run supplies every answer to the model. The 512-completion test separately covers the selective-disclosure example. Neither count represents Solidity transactions.
