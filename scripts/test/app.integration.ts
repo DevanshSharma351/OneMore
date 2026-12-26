@@ -23,7 +23,7 @@ test('one static release serves all routes and keeps wallet code off public page
   for (const route of ['', 'receipt/', 'check/', 'wallet/', 'present/']) {
     const html = asset(route + 'index.html');
     assert(html.includes('name="onemore-contract" content="' + contractAddress + '"'));
-    const entry = html.match(/<script[^>]+src="\/([^"]+\.js)"/)?.[1];
+    const entry = html.match(/<script[^>]+blocking="render"[^>]+src="\/([^"]+\.js)"/)?.[1];
     assert(entry);
     const graph = new Set([entry]);
     for (const key of graph) {

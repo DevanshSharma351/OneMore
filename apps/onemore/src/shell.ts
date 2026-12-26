@@ -1,4 +1,5 @@
 import './style.css';
+import './navigation.css';
 import { el, explorerLink } from '@onemore/ui/labels';
 import { deployment } from './config.ts';
 
@@ -39,20 +40,68 @@ mark.alt = '';
 brand.prepend(mark);
 const nav = el('nav');
 nav.setAttribute('aria-label', 'Main');
-const route = location.pathname.split('/')[1];
-for (const [path, label, glyph] of [
+const tabs = [
   ['', 'Overview', 'overview'],
   ['wallet', 'Wallet', 'wallet'],
   ['receipt', 'Receipts', 'receipt'],
   ['check', 'Verify', 'check'],
-] as const) {
-  const a = el('a', label);
-  a.prepend(icon(glyph));
-  a.href = path ? '/' + path + '/' : '/';
-  if (path === route || (path === 'wallet' && route === 'present'))
-    a.setAttribute('aria-current', 'page');
-  nav.append(a);
+] as const;
+
+function tabIndex(pathname: string) {
+  const route = pathname.split('/')[1];
+  return tabs.findIndex(([path]) => path === (route === 'present' ? 'wallet' : route));
 }
+
+const selected = tabIndex(location.pathname);
+tabs.forEach(([path, label, glyph], index) => {
+  const a = el('a');
+  const caption = el('span', label, 'tab-caption');
+  caption.prepend(icon(glyph));
+  a.href = path ? '/' + path + '/' : '/';
+  if (index === selected) {
+    a.setAttribute('aria-current', 'page');
+    const lens = el('span', '', 'tab-glass');
+    lens.setAttribute('aria-hidden', 'true');
+    a.append(lens);
+    // A second tap on this exact route should not throw away an in-progress form.
+    a.onclick = (e) => {
+      if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || a.href !== location.href) return;
+      e.preventDefault();
+      const scroller = document.body.scrollTop ? document.body : document.scrollingElement;
+      scroller?.scrollTo({
+        top: 0,
+        behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth',
+      });
+    };
+  }
+  a.append(caption);
+  nav.append(a);
+});
+
+// With no-referrer the previous URL is deliberately unavailable. Pass only the
+// tab number between documents, including when Back restores a cached page.
+const originTab = 'onemore.transition.tab';
+window.addEventListener('pageswap', (e) => {
+  if (!e.viewTransition) return;
+  try {
+    sessionStorage.setItem(originTab, String(selected));
+  } catch {
+    /* Motion still works with storage disabled. */
+  }
+});
+window.addEventListener('pagereveal', (e) => {
+  if (!e.viewTransition) return;
+  let previous = -1;
+  try {
+    previous = Number(sessionStorage.getItem(originTab) ?? -1);
+    sessionStorage.removeItem(originTab);
+  } catch {
+    /* Default to the forward transition. */
+  }
+  document.documentElement.classList.toggle('backward', previous > selected);
+  document.documentElement.classList.toggle('same-tab', previous === selected);
+});
+
 const network = explorerLink('address/' + deployment.contractAddress, 'Base Sepolia');
 network.className = 'network';
 network.textContent = 'Base Sepolia';

@@ -1,0 +1,247 @@
+/* The bar, moving glass and labels have separate paint layers. */
+nav {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  width: clamp(416px, 38vw, 488px);
+  position: relative;
+  isolation: isolate;
+  padding: 5px;
+  border-radius: 36px;
+  background: linear-gradient(110deg, #ececf4c9, #f3f3fac9 55%, #e9eaf4bf);
+  box-shadow:
+    inset 0 1px 2px #2526410e,
+    inset 0 -1px 0 #fff,
+    0 0 0 1px #3e36500a;
+  -webkit-backdrop-filter: blur(24px) saturate(160%);
+  backdrop-filter: blur(24px) saturate(160%);
+  -webkit-tap-highlight-color: transparent;
+}
+nav a {
+  display: grid;
+  place-items: center;
+  min-height: 42px;
+  position: relative;
+  border-radius: 28px;
+  color: #60606d;
+  font-size: 14px;
+  font-weight: 550;
+  line-height: 1.25;
+}
+.tab-caption {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  position: relative;
+}
+.tab-glass {
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  pointer-events: none;
+  background:
+    radial-gradient(ellipse at 50% 130%, #b4a1ff59, transparent 66%),
+    linear-gradient(164deg, #fffffffc 12%, #ffffffb8 54%, #f5f1ffcb 88%);
+  box-shadow:
+    inset 0 1.5px 1px #fff,
+    inset 0 -1.5px 1.5px #ffffffdb,
+    inset 2px 0 3px #fff,
+    inset -2px 0 4px #c4b9f644,
+    0 0 0 0.75px #695caa21,
+    0 2px 5px #352c6f16,
+    0 5px 13px #352c6f0b;
+}
+nav a[aria-current] {
+  color: #5538c3;
+}
+nav .icon {
+  width: 17px;
+  height: 17px;
+}
+nav a[aria-current] .icon {
+  stroke-width: 2.15;
+}
+@media (hover: hover) {
+  nav a:hover {
+    color: var(--violet);
+  }
+}
+@media (min-width: 761px) {
+  header {
+    position: sticky;
+    top: 0;
+    z-index: 5;
+  }
+  html {
+    scroll-padding-top: 94px;
+  }
+}
+@media (max-width: 870px) {
+  nav {
+    width: 382px;
+  }
+  nav a {
+    font-size: 13px;
+  }
+}
+@media (max-width: 760px) {
+  nav {
+    position: fixed;
+    z-index: 5;
+    inset: auto 4% max(13px, env(safe-area-inset-bottom));
+    width: auto;
+    max-width: 500px;
+    margin: auto;
+    padding: 6px;
+    background: linear-gradient(155deg, #fafafff2, #e8e8f4e6);
+    border: 1px solid #fff;
+    box-shadow:
+      inset 0 1px 2px #fff,
+      0 6px 30px #17162f1a,
+      0 1px 3px #10102612;
+  }
+  nav a {
+    min-height: 56px;
+    font-size: 11.5px;
+  }
+  .tab-caption {
+    flex-direction: column;
+    gap: 4px;
+  }
+  nav .icon {
+    width: 21px;
+    height: 21px;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  @view-transition {
+    navigation: auto;
+  }
+  header {
+    view-transition-name: chrome;
+  }
+  nav {
+    view-transition-name: track;
+  }
+  .tab-glass {
+    view-transition-name: glass;
+  }
+  nav a:nth-child(1) .tab-caption {
+    view-transition-name: overview;
+  }
+  nav a:nth-child(2) .tab-caption {
+    view-transition-name: wallet;
+  }
+  nav a:nth-child(3) .tab-caption {
+    view-transition-name: receipts;
+  }
+  nav a:nth-child(4) .tab-caption {
+    view-transition-name: verify;
+  }
+  .tab-caption {
+    transition: transform 0.24s var(--spring);
+  }
+  nav a:active .tab-caption {
+    transform: scale(0.94);
+  }
+  :root:active-view-transition:not(.same-tab) .tab-glass::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+    background: linear-gradient(115deg, transparent 36%, #fffd 48%, transparent 61%) 100% 0/250%
+      100%;
+    animation: glint 440ms var(--spring) both;
+  }
+  :root.backward .tab-glass::after {
+    animation-direction: reverse;
+  }
+  ::view-transition {
+    pointer-events: none;
+  }
+  ::view-transition-group(*) {
+    animation-duration: 300ms;
+    animation-timing-function: var(--spring);
+  }
+  ::view-transition-group(chrome) {
+    z-index: 1;
+  }
+  ::view-transition-group(track) {
+    z-index: 2;
+  }
+  ::view-transition-group(glass) {
+    z-index: 3;
+    animation-duration: 460ms;
+    animation-timing-function: cubic-bezier(0.24, 0.72, 0.22, 1.11);
+  }
+  ::view-transition-group(overview),
+  ::view-transition-group(wallet),
+  ::view-transition-group(receipts),
+  ::view-transition-group(verify) {
+    z-index: 4;
+  }
+  ::view-transition-old(glass),
+  ::view-transition-old(track) {
+    display: none;
+  }
+  ::view-transition-new(glass),
+  ::view-transition-new(track) {
+    animation: none;
+    mix-blend-mode: normal;
+  }
+  ::view-transition-image-pair(glass) {
+    animation: flow 460ms ease-in-out both;
+  }
+  :root {
+    --travel: 36px;
+  }
+  :root.backward {
+    --travel: -36px;
+  }
+  :root.same-tab {
+    --travel: 0px;
+  }
+  :root.same-tab::view-transition-image-pair(glass) {
+    animation: none;
+  }
+  ::view-transition-old(root) {
+    animation: leave 145ms ease-out both;
+  }
+  ::view-transition-new(root) {
+    animation: enter 350ms var(--spring) 48ms both;
+  }
+}
+@keyframes flow {
+  0%,
+  100% {
+    transform: scale(1);
+  }
+  28% {
+    transform: scale(1.22, 0.9);
+  }
+  62% {
+    transform: scale(0.96, 1.045);
+  }
+  82% {
+    transform: scale(1.018, 0.99);
+  }
+}
+@keyframes leave {
+  to {
+    opacity: 0;
+    transform: translateX(calc(-0.6 * var(--travel))) scale(0.991);
+    filter: blur(3px);
+  }
+}
+@keyframes enter {
+  from {
+    opacity: 0;
+    transform: translateX(var(--travel)) scale(0.988);
+  }
+}
+
+@keyframes glint {
+  to {
+    background-position: 0 0;
+  }
+}

@@ -89,14 +89,22 @@ export function hostedApp(): Plugin {
         },
       };
     },
-    transformIndexHtml() {
-      return [
-        {
-          tag: 'meta',
-          attrs: { name: 'onemore-contract', content: contract.address },
-          injectTo: 'head',
-        },
-      ];
+    transformIndexHtml(html) {
+      // Vite rewrites module tags on build. Wait for shell.ts to mount the shared
+      // bar before the browser captures the incoming document's first frame.
+      return {
+        html: html.replace(
+          /<script type="module"(?=[^>]+src="\/(?:assets|src)\/)/g,
+          '<script type="module" blocking="render"',
+        ),
+        tags: [
+          {
+            tag: 'meta',
+            attrs: { name: 'onemore-contract', content: contract.address },
+            injectTo: 'head',
+          },
+        ],
+      };
     },
     generateBundle(_, bundle) {
       for (const [file, chunk] of Object.entries(bundle)) {
