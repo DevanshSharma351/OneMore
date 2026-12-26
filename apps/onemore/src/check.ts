@@ -7,14 +7,16 @@ import { createRequest, FAILURES, verifyFact } from '@onemore/credentials';
 import { decodePresentation, encodeRequest } from '@onemore/credentials/codec';
 import { pinnedClient, registrationReader } from '@onemore/ui/chain';
 import { el, explorerLink, facts, fundName, qr, short } from '@onemore/ui/labels';
-import { parseReceiptLink } from '@onemore/shared/reader';
+import { parseReceiptLink, receiptLink } from '@onemore/shared/reader';
 import { rounds, roundLabel } from './rounds.ts';
-import { deployment } from './config.ts';
+import { deployment, receiptBase } from './config.ts';
 
 import type { PageContext } from './router.ts';
 
 // Resume only the public question issued in this tab, never an answer or kit.
-let activeQuestion: { request: PresentationRequest; roundId: Hex; fund: number } | undefined;
+let activeQuestion:
+  | { request: PresentationRequest; roundId: Hex; applicationId: Hex | undefined; fund: number }
+  | undefined;
 
 export function mount(root: HTMLElement, context: PageContext) {
   const view = el('section', '', 'paper');
@@ -32,6 +34,7 @@ export function mount(root: HTMLElement, context: PageContext) {
   // --- Requests this device issued. Only public values; nothing private is stored. ---
   type Pending = {
     roundId: Hex;
+    applicationId?: Hex;
     fund: number;
     audience: string;
     challenge: Hex;
@@ -110,13 +113,15 @@ export function mount(root: HTMLElement, context: PageContext) {
     go.type = 'submit';
     form.append(field);
     if (rounds.length) form.append(choices);
-    form.append(fundLabel, go);
+    const demo = el('a', 'Try a proof without a kit →', 'link-out');
+    demo.href = '/wallet/?demo=1';
+    form.append(fundLabel, go, demo);
     view.replaceChildren(
       el('p', 'One-fact check', 'eyebrow'),
       el('h1', 'Verify eligibility'),
       el(
         'p',
-        'Choose one waiver to ask about. The student reviews the request and shares a signed yes or no.',
+        'A receipt requests an answer from that application. A round ID lets any student in that round answer.',
         'intro',
       ),
       form,
@@ -124,11 +129,11 @@ export function mount(root: HTMLElement, context: PageContext) {
     form.onsubmit = async (e) => {
       e.preventDefault();
       let roundId: Hex;
+      let applicationId: Hex | undefined;
       const input = round.value.trim();
       try {
-        roundId = /^0x[0-9a-f]{64}$/i.test(input)
-          ? (input.toLowerCase() as Hex)
-          : parseReceiptLink(new URL(input)).roundId;
+        if (/^0x[0-9a-f]{64}$/i.test(input)) roundId = input.toLowerCase() as Hex;
+        else ({ roundId, applicationId } = parseReceiptLink(new URL(input)));
       } catch {
         round.setCustomValidity('Use a OneMore receipt link or a 32-byte round ID.');
         round.reportValidity();
@@ -155,6 +160,7 @@ export function mount(root: HTMLElement, context: PageContext) {
             ...pending(),
             {
               roundId,
+              applicationId,
               fund: selectedFund,
               audience: request.audience,
               challenge: request.challenge,
@@ -163,8 +169,8 @@ export function mount(root: HTMLElement, context: PageContext) {
           ]),
         );
         if (context.signal.aborted) return;
-        activeQuestion = { request, roundId, fund: selectedFund };
-        showRequest(request, roundId, selectedFund);
+        activeQuestion = { request, roundId, applicationId, fund: selectedFund };
+        showRequest(request, roundId, selectedFund, applicationId);
       } catch {
         fail(
           'Unable to verify',
@@ -175,10 +181,16 @@ export function mount(root: HTMLElement, context: PageContext) {
   }
 
   // --- Step 2: show the request to the student. ---
-  function showRequest(request: PresentationRequest, roundId: Hex, fund: number) {
+  function showRequest(
+    request: PresentationRequest,
+    roundId: Hex,
+    fund: number,
+    applicationId?: Hex,
+  ) {
     const link = new URL('/present/', location.origin);
     link.searchParams.set('request', encodeRequest(request));
     link.searchParams.set('round', roundId);
+    if (applicationId) link.searchParams.set('application', applicationId);
     link.searchParams.set('fund', String(fund));
     const open = el('a', 'Open on this device instead', 'link-out');
     open.href = link.href;
@@ -227,7 +239,13 @@ export function mount(root: HTMLElement, context: PageContext) {
       const seconds = Number(request.expiresAt - now());
       if (seconds <= 0) {
         const restart = el('button', 'Start a new check');
-        restart.onclick = () => askForm({ roundId, fund });
+        restart.onclick = () =>
+          askForm({
+            roundId: applicationId
+              ? receiptLink(receiptBase, { roundId, applicationId }).href
+              : roundId,
+            fund,
+          });
         view.replaceChildren(
           el('p', 'One-fact check', 'eyebrow'),
           el('h1', 'Request expired'),
@@ -244,7 +262,15 @@ export function mount(root: HTMLElement, context: PageContext) {
     view.replaceChildren(
       row,
       el('h1', 'Eligible for ' + fundName(fund) + '?'),
-      el('p', 'Ask the student to scan this code or send them the request link.', 'intro'),
+      el(
+        'p',
+        applicationId
+          ? 'Only application ' +
+              short(applicationId) +
+              ' can answer. Send the link or show this code.'
+          : 'Any student in this round can answer. Send the link or show this code.',
+        'intro',
+      ),
       qr(link.href),
       copy,
       open,
@@ -300,6 +326,7 @@ export function mount(root: HTMLElement, context: PageContext) {
       },
       now: now(),
       expectedFund: mine.fund,
+      ...(mine.applicationId ? { expectedApplicationId: mine.applicationId } : {}),
       isUsed: (c) => used().has(c.toLowerCase()),
     });
     if (!result.ok) return fail('Answer rejected', FAILURES[result.reason]);
@@ -371,7 +398,17 @@ export function mount(root: HTMLElement, context: PageContext) {
 
   const answer = new URLSearchParams(context.url.hash.slice(1)).get('p');
   const question = activeQuestion;
-  const roundId = context.url.searchParams.get('round');
+  let roundId = context.url.searchParams.get('round');
+  if (context.url.searchParams.has('applicationId') || context.url.searchParams.has('roundId')) {
+    try {
+      roundId = receiptLink(receiptBase, parseReceiptLink(context.url)).href;
+    } catch {
+      return fail(
+        'Invalid receipt',
+        'Use the full receipt link for the application you want to check.',
+      );
+    }
+  }
   if (answer) void checkAnswer(answer);
   else if (
     !roundId &&
@@ -380,6 +417,6 @@ export function mount(root: HTMLElement, context: PageContext) {
     pending().some((p) => p.challenge === question.request.challenge) &&
     !used().has(question.request.challenge.toLowerCase())
   ) {
-    showRequest(question.request, question.roundId, question.fund);
+    showRequest(question.request, question.roundId, question.fund, question.applicationId);
   } else askForm({ roundId });
 }

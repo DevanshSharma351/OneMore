@@ -17,11 +17,13 @@ import {
 } from '@onemore/ui/labels';
 import { deployment, receiptBase } from './config.ts';
 import { kitImport } from './import-kit.ts';
-import { holderFor, loadKits, removeKit, type Kit } from './wallet.ts';
+import { holderFor, kitId, loadKits, removeKit, type Kit } from './wallet.ts';
 
+import { proofDemo } from './demo.ts';
 import type { PageContext } from './router.ts';
 
-export function mount(root: HTMLElement, { signal }: PageContext) {
+export function mount(root: HTMLElement, { signal, url }: PageContext) {
+  if (url.search === '?demo=1') return proofDemo(root, signal);
   const view = el('section', '', 'paper');
   view.id = 'view';
   root.append(view);
@@ -66,8 +68,8 @@ export function mount(root: HTMLElement, { signal }: PageContext) {
       cancel.href = '/wallet/';
       cancel.textContent = 'Return to wallet';
     } else {
-      cancel.href = '/overview/';
-      cancel.textContent = 'No kit? Explore the demo →';
+      cancel.href = '/wallet/?demo=1';
+      cancel.textContent = 'No kit? Try a proof →';
     }
     view.replaceChildren(
       el('p', 'Student wallet', 'eyebrow'),
@@ -135,10 +137,7 @@ export function mount(root: HTMLElement, { signal }: PageContext) {
       );
       select.value = String(all.indexOf(kit));
       select.onchange = () => {
-        localStorage.setItem(
-          'onemore.student.active',
-          all[Number(select.value)]!.bundle.credential.applicationId,
-        );
+        localStorage.setItem('onemore.student.active', kitId(all[Number(select.value)]!));
         render();
       };
       switcher.append(select);
@@ -154,7 +153,7 @@ export function mount(root: HTMLElement, { signal }: PageContext) {
             '’s credential from this browser? You can import the kit again later.',
         )
       ) {
-        removeKit(c.applicationId);
+        removeKit(kit);
         render();
       }
     };
@@ -164,7 +163,7 @@ export function mount(root: HTMLElement, { signal }: PageContext) {
     const open = el('a', 'Open receipt', 'link-out');
     open.href = receiptUrl.href;
     const ask = el('a', 'Verify eligibility', 'link-out');
-    ask.href = '/check/?round=' + ref.roundId;
+    ask.href = '/check/' + receiptUrl.search;
     const links = el('div', '', 'actions');
     links.append(open, ask);
 
@@ -437,7 +436,10 @@ export function mount(root: HTMLElement, { signal }: PageContext) {
     const kits = loadKits();
     if (!kits.length) return importScreen();
     const active = localStorage.getItem('onemore.student.active');
-    const kit = kits.find((k) => k.bundle.credential.applicationId === active) ?? kits.at(-1)!;
+    const kit =
+      kits.find((k) => kitId(k) === active) ??
+      kits.find((k) => k.bundle.credential.applicationId === active) ??
+      kits.at(-1)!;
     void kitScreen(kit, kits);
   }
 

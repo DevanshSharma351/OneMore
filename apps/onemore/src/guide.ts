@@ -3,6 +3,16 @@ import { icon } from './shell.ts';
 
 const tasks = [
   [
+    'Try a proof without a kit',
+    'Try a proof',
+    '/wallet/?demo=1',
+    [
+      'Choose one question for a fictional student. Review the answer marked Share and the three marked Omit.',
+      'Sign and verify in this tab. Inspect the signed message or try changing the answer and using the proof again.',
+      'Open the separate Base Sepolia receipt and choose “What did I publish?” to check the original issuer signature and the holder’s public consent.',
+    ],
+  ],
+  [
     'Check a decision',
     'Open Receipts',
     '/receipt/',
@@ -47,7 +57,7 @@ const tasks = [
     'Open Verify',
     '/check/',
     [
-      'Enter the student’s public receipt link or round ID and select a fund. Choose Create request.',
+      'Paste a receipt for one application, or enter a round ID to allow any applicant in that round. Select a fund. Choose Create request.',
       'Send the request link or show the QR to the student. Have them review and sign before the five-minute timer ends.',
       'On this same browser, open the returned answer link or paste it into the request. Check the signed answer and the separate registration result. Each request works once.',
     ],
@@ -110,7 +120,8 @@ export function setupGuide() {
   help.onclick = () => {
     const current = location.pathname === '/present/' ? 'Answer a request' : null;
     const destination =
-      location.pathname + (location.search === '?practice=1' ? location.search : '');
+      location.pathname +
+      (['?practice=1', '?demo=1'].includes(location.search) ? location.search : '');
     const index = tasks.findIndex(([name, , path]) =>
       current ? name === current : path === destination,
     );

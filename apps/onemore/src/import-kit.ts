@@ -1,11 +1,11 @@
 import { el, short } from '@onemore/ui/labels';
-import { addKit, parseKit, type Kit } from './wallet.ts';
+import { addKit, kitId, parseKit, type Kit } from './wallet.ts';
 import './import-kit.css';
 
 const MAX_SIZE = 100_000;
 
 // Parsing only prepares a local preview. Adding the kit and signing are separate actions.
-export function kitImport(done: () => void, round?: string) {
+export function kitImport(done: () => void, round?: string, application?: string) {
   const box = el('div', '', 'stack');
   const drop = el('label', '', 'drop-zone');
   const file = el('input');
@@ -48,6 +48,8 @@ export function kitImport(done: () => void, round?: string) {
       const c = kit.bundle.credential;
       if (round && round !== c.roundId.toLowerCase())
         return error('This kit belongs to another round. Choose the kit for this request.');
+      if (application && application !== c.applicationId.toLowerCase())
+        return error('This kit is for a different application. Choose the matching receipt.');
       ready = kit;
       go.disabled = false;
       preview.className = 'share';
@@ -110,7 +112,7 @@ export function kitImport(done: () => void, round?: string) {
       return error('This browser could not save the kit. Check site storage and try again.');
     }
     try {
-      localStorage.setItem('onemore.student.active', ready.bundle.credential.applicationId);
+      localStorage.setItem('onemore.student.active', kitId(ready));
     } catch {
       /* A newly added kit is also the default when there is no active selection. */
     }

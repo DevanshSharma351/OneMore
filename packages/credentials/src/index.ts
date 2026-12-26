@@ -184,11 +184,14 @@ export interface VerifyOptions {
   now: bigint;
   /** Optional: the fund the verifier asked about. */
   expectedFund?: number;
+  /** Pin a receipt-specific request to its application as well as the round. */
+  expectedApplicationId?: Hex;
   /** Return true if this challenge was already accepted once. */
   isUsed: (challenge: Hex) => boolean;
 }
 
 export const FAILURES = {
+  'wrong-application': 'This credential belongs to a different application.',
   'wrong-round': 'This credential belongs to a different round.',
   'wrong-policy': 'The credential was not issued under this round’s policy.',
   'bad-issuer-signature': 'The issuer signature does not match the round’s issuer.',
@@ -233,6 +236,11 @@ export async function verifyFact(p: FactPresentation, o: VerifyOptions): Promise
   const { credential: c, opening, request } = p;
   const d = o.trust.domain;
   if (c.roundId.toLowerCase() !== o.trust.roundId.toLowerCase()) return fail('wrong-round');
+  if (
+    o.expectedApplicationId &&
+    c.applicationId.toLowerCase() !== o.expectedApplicationId.toLowerCase()
+  )
+    return fail('wrong-application');
   if (c.policyHash.toLowerCase() !== o.trust.policyHash.toLowerCase()) return fail('wrong-policy');
   const credentialTyped = credentialMessage(d, c);
   if (!(await signedBy(o.trust.issuer, credentialTyped, p.issuerSignature)))

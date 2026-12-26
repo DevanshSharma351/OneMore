@@ -11,10 +11,10 @@ export function mount(root: HTMLElement, { signal }: PageContext) {
       <div class="headline">
         <div class="kicker">Student financial aid</div>
         <h1>Your waiver,<br><em>explained.</em></h1>
-        <p>Check a tuition waiver decision, see why you’re on the waitlist and find out what changes if a place opens up.</p>
+        <p>Prove eligibility with one signed answer. Check your tuition waiver and see how the waitlist changes when a place opens up.</p>
         <div class="hero-links">
-          <a class="reveal" href="/receipt/">Check a receipt<span></span></a>
-          <a href="/overview/">Explore a round</a>
+          <a class="reveal" href="/wallet/?demo=1">Try a proof<span></span></a>
+          <a href="/receipt/">Check a receipt</a>
         </div>
       </div>
     </div>
@@ -40,10 +40,10 @@ export function mount(root: HTMLElement, { signal }: PageContext) {
       '/check/',
     ],
     [
-      'Practice a round',
-      'Build a sample waitlist and see how a withdrawal affects other students.',
+      'Explore a round',
+      'Compare approved outcomes on Base Sepolia or build your own practice round.',
       'cap',
-      '/overview/?practice=1',
+      '/overview/',
     ],
   ] as const) {
     const link = el('a');

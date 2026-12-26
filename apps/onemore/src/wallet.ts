@@ -79,15 +79,17 @@ export function saveKits(kits: Kit[]) {
   );
 }
 
+export function kitId(kit: Kit) {
+  const { roundId, applicationId } = kit.bundle.credential;
+  return (roundId + '.' + applicationId).toLowerCase();
+}
 export function addKit(kit: Kit) {
-  const kits = loadKits().filter(
-    (k) => k.bundle.credential.applicationId !== kit.bundle.credential.applicationId,
-  );
+  const kits = loadKits().filter((k) => kitId(k) !== kitId(kit));
   saveKits([...kits, kit]);
 }
 
-export function removeKit(applicationId: Hex) {
-  saveKits(loadKits().filter((k) => k.bundle.credential.applicationId !== applicationId));
+export function removeKit(kit: Kit) {
+  saveKits(loadKits().filter((k) => kitId(k) !== kitId(kit)));
 }
 
 declare global {
@@ -103,7 +105,11 @@ export async function holderFor(kit: Kit): Promise<Holder> {
   const expected = kit.bundle.credential.holder;
   if (kit.testHolderKey) {
     const account = privateKeyToAccount(kit.testHolderKey);
-    const wallet = createWalletClient({ account, chain: baseSepolia, transport: publicTransport() });
+    const wallet = createWalletClient({
+      account,
+      chain: baseSepolia,
+      transport: publicTransport(),
+    });
     return {
       kind: 'test-key',
       address: account.address,
@@ -113,6 +119,8 @@ export async function holderFor(kit: Kit): Promise<Holder> {
   }
   if (!window.ethereum) throw new Error('Open this page in a wallet browser holding ' + expected);
   const wallet = createWalletClient({ chain: baseSepolia, transport: custom(window.ethereum) });
+  if ((await wallet.getChainId()) !== deployment.chainId)
+    throw new Error('Switch to Base Sepolia before connecting the holder account.');
   const addresses = await wallet.requestAddresses();
   const address = addresses.find((a: Address) => isAddressEqual(a, expected));
   if (!address) throw new Error('Switch your wallet to the holder account ' + expected);

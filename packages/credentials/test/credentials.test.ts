@@ -88,6 +88,7 @@ test('every tampering or replay is rejected with a specific reason', async () =>
     ['wrong-request', fact, { request: { ...fact.request, audience: 'https://another.example' } }],
     ['wrong-request', fact, { request: { ...fact.request, challenge: randomBytes32() } }],
     ['challenge-used', fact, { isUsed: () => true }],
+    ['wrong-application', fact, { expectedApplicationId: randomBytes32() }],
     ['wrong-fund', fact, { expectedFund: 3 }],
     ['bad-holder-signature', { ...fact, holderSignature: example.registration.consent }, {}],
     ['bad-issuer-signature', { ...fact, credential: { ...fact.credential, holder: other } }, {}],

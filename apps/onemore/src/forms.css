@@ -265,6 +265,7 @@ details[open] {
   border: 0;
   padding: 0 0 18px;
 }
+.publication.paper,
 #decision.paper,
 #details {
   padding: 2px clamp(21px, 4vw, 34px);
@@ -273,6 +274,7 @@ details[open] {
   margin-top: 16px;
   box-shadow: var(--shadow);
 }
+.publication .stack,
 #proof,
 #refs {
   font-size: 15px;

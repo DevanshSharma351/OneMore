@@ -1,3 +1,4 @@
+import { disclosurePanel } from './public-proof.ts';
 import { icon } from './shell.ts';
 import { savedList, saveControl } from './saved.ts';
 import { parseReceiptLink, receiptLink } from '@onemore/shared/reader';
@@ -149,6 +150,7 @@ export function mount(root: HTMLElement, context: PageContext) {
     decision.open = false;
     decision.ontoggle = null;
     proof.replaceChildren();
+    root.querySelector('.publication')?.remove();
     share.hidden = save.hidden = true;
     savedMessage.textContent = '';
     dialog.close();
@@ -191,6 +193,7 @@ export function mount(root: HTMLElement, context: PageContext) {
       prepareDecision(ref, receipt);
       prepareHistory(ref, receipt.phase);
       if (receipt.included) {
+        decision.after(disclosurePanel(ref));
         share.hidden = save.hidden = false;
         if (!save.onclick) saveControl(save, savedMessage, ref, signal);
         const explore = root.querySelector<HTMLButtonElement>('#explore')!;
@@ -220,7 +223,7 @@ export function mount(root: HTMLElement, context: PageContext) {
             copy.textContent = 'Copy the URL from your address bar';
           }
         };
-        share.querySelector('a')!.href = '/check/?round=' + ref.roundId;
+        share.querySelector('a')!.href = '/check/' + receiptLink(receiptBase, ref).search;
       }
       for (const [k, v] of [
         ['Round', ref.roundId],

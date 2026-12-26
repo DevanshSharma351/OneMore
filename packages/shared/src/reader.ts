@@ -2,6 +2,10 @@ import {
   BaseError,
   ContractFunctionRevertedError,
   createPublicClient,
+  decodeFunctionData,
+  hashTypedData,
+  isAddressEqual,
+  verifyTypedData,
   http,
   keccak256,
   zeroHash,
@@ -10,6 +14,10 @@ import {
 import { oneMoreAbi } from './generated/oneMore.ts';
 import {
   BASE_SEPOLIA_CHAIN_ID,
+  answerCommitment,
+  credentialMessage,
+  domain,
+  publicationMessage,
   LOCAL_CHAIN_ID,
   FUNDS,
   NO_FUND,
@@ -209,11 +217,7 @@ export function createReceiptHistoryReader(
 
 /** The same issuer could sign two credentials with the same application ID and rank.
  * Check the exact digest accepted at registration, without sending a private answer. */
-export function createRegistrationReader(
-  deployment: Deployment,
-  rpc: string,
-  options?: { local?: boolean },
-) {
+function registrationLookup(deployment: Deployment, rpc: string, options?: { local?: boolean }) {
   const { snapshot, client, address, first } = pinnedReader(deployment, rpc, options);
   return async (ref: ReceiptRef) => {
     const { receipt, ids, blockNumber, readAt } = await snapshot(ref);
@@ -238,7 +242,90 @@ export function createRegistrationReader(
     if (events.length !== 1 || !event || event.removed || event.args.rank !== receipt.rank)
       throw new Error('Incomplete registration history.');
     const { credentialDigest, yesMask, noMask } = event.args;
-    return { credentialDigest, publicMask: yesMask | noMask };
+    return { client, ids, event, credentialDigest, yesMask, noMask, publicMask: yesMask | noMask };
+  };
+}
+
+export function createRegistrationReader(...args: Parameters<typeof registrationLookup>) {
+  const lookup = registrationLookup(...args);
+  return async (ref: ReceiptRef) => {
+    const record = await lookup(ref);
+    return record && { credentialDigest: record.credentialDigest, publicMask: record.publicMask };
+  };
+}
+
+/** Check original registration, independently of a fresh verifier challenge.
+ * Only openings already published in transaction calldata are inspected. */
+export function createPublicProofReader(...args: Parameters<typeof registrationLookup>) {
+  const [deployment] = args;
+  const lookup = registrationLookup(...args);
+  return async (ref: ReceiptRef) => {
+    const record = await lookup(ref);
+    if (!record) throw new Error('Missing registration.');
+    const { client, ids, event, credentialDigest, yesMask, noMask, publicMask } = record;
+    const address = deployment.contractAddress;
+    const [tx, round] = await Promise.all([
+      client.getTransaction({ hash: event.transactionHash }),
+      client.readContract({
+        address,
+        abi: oneMoreAbi,
+        functionName: 'getRound',
+        args: [ids.roundId],
+        blockNumber: event.blockNumber,
+      }),
+    ]);
+    if (
+      !tx.to ||
+      !isAddressEqual(tx.to, address) ||
+      tx.hash !== event.transactionHash ||
+      tx.blockHash !== event.blockHash ||
+      tx.blockNumber !== event.blockNumber
+    )
+      throw new Error('Wrong registration transaction.');
+    const call = decodeFunctionData({ abi: oneMoreAbi, data: tx.input });
+    if (call.functionName !== 'register') throw new Error('Expected direct registration.');
+    const [credential, signature, mask, consent, openings] = call.args;
+    const d = domain(deployment.chainId, address);
+    const typed = credentialMessage(d, credential);
+    if (
+      credential.roundId !== ids.roundId ||
+      credential.applicationId !== ids.applicationId ||
+      credential.rank !== event.args.rank ||
+      credential.policyHash !== round.policyHash ||
+      mask !== publicMask ||
+      (yesMask & noMask) !== 0 ||
+      hashTypedData(typed) !== credentialDigest ||
+      !(await verifyTypedData({ ...typed, address: round.issuer, signature })) ||
+      !(await verifyTypedData({
+        ...publicationMessage(d, credentialDigest, mask),
+        address: credential.holder,
+        signature: consent,
+      }))
+    )
+      throw new Error('Registration signatures or identifiers differ.');
+    let seen = 0;
+    for (const opening of openings) {
+      const bit = 1 << opening.fund;
+      if (
+        opening.fund >= FUNDS.length ||
+        seen & bit ||
+        !((opening.eligible ? yesMask : noMask) & bit) ||
+        answerCommitment(ids, opening) !== credential.commitments[opening.fund]
+      )
+        throw new Error('Invalid public disclosure.');
+      seen |= bit;
+    }
+    if (seen !== mask) throw new Error('Incomplete public disclosure.');
+    return {
+      yesMask,
+      noMask,
+      credentialDigest,
+      issuer: round.issuer,
+      holder: credential.holder,
+      transactionHash: tx.hash,
+      blockNumber: event.blockNumber,
+      expiresAt: credential.expiresAt,
+    };
   };
 }
 

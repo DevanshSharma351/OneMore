@@ -6,6 +6,7 @@ import { credentialDigest } from '@onemore/credentials';
 import {
   createDecisionReader,
   createRegistrationReader,
+  createPublicProofReader,
   createReceiptHistoryReader,
 } from '@onemore/shared/reader';
 import {
@@ -37,6 +38,7 @@ test(
     const { deployment, gasUsed } = await deploy(net, owner);
     const history = createReceiptHistoryReader(deployment, anvil.rpc, { local: true });
     const decisions = createDecisionReader(deployment, anvil.rpc, { local: true });
+    const inspect = createPublicProofReader(deployment, anvil.rpc, { local: true });
     const registration = createRegistrationReader(deployment, anvil.rpc, { local: true });
     const target = { address: deployment.contractAddress, abi: oneMoreAbi };
     assert(gasUsed > 0n);
@@ -87,6 +89,16 @@ test(
         });
         const record = await registration(ref);
         assert.equal(record?.publicMask, 9);
+        const verified = await inspect(ref);
+        assert.equal(verified.credentialDigest, record?.credentialDigest);
+        assert.equal(verified.yesMask, 1);
+        assert.equal(verified.noMask, 8);
+        assert(isAddressEqual(verified.issuer, input.policy.issuer));
+        assert(isAddressEqual(verified.holder, holders[3]!.address));
+        await assert.rejects(
+          inspect({ ...ref, applicationId: randomId() }),
+          /Missing registration/,
+        );
         assert.equal(
           record?.credentialDigest,
           credentialDigest(

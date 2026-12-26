@@ -25,11 +25,13 @@ export function mount(root: HTMLElement, context: PageContext) {
 
   function start() {
     const params = new URLSearchParams(context.url.search);
+    const application = params.get('application')?.toLowerCase();
     let request: PresentationRequest;
     let fund: number;
     try {
       if (
-        params.size !== 3 ||
+        params.size !== (application ? 4 : 3) ||
+        (application && !/^0x[0-9a-f]{64}$/.test(application)) ||
         !/^[0-3]$/.test(params.get('fund') ?? '') ||
         !/^0x[0-9a-f]{64}$/i.test(params.get('round') ?? '')
       )
@@ -44,7 +46,11 @@ export function mount(root: HTMLElement, context: PageContext) {
     if (now() >= request.expiresAt)
       return fail('Request expired', 'Ask the verifier to start a new check.');
     const round = params.get('round')!.toLowerCase();
-    const kits = loadKits().filter((k) => k.bundle.credential.roundId.toLowerCase() === round);
+    const kits = loadKits().filter(
+      (k) =>
+        k.bundle.credential.roundId.toLowerCase() === round &&
+        (!application || k.bundle.credential.applicationId.toLowerCase() === application),
+    );
     if (!kits.length) {
       view.replaceChildren(
         el('p', 'Share one fact', 'eyebrow'),
@@ -56,7 +62,7 @@ export function mount(root: HTMLElement, context: PageContext) {
             '. Add your kit for this round, then review the answer before signing.',
           'intro',
         ),
-        kitImport(start, round),
+        kitImport(start, round, application),
       );
       return;
     }

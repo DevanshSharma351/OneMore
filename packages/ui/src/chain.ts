@@ -11,6 +11,7 @@ import {
 import {
   createDecisionReader,
   createRegistrationReader,
+  createPublicProofReader,
   createReceiptHistoryReader,
   createReceiptReader,
   isUnknownRound,
@@ -56,6 +57,7 @@ function withBackup<T>(
 export const receiptReader = withBackup(createReceiptReader);
 export const historyReader = withBackup(createReceiptHistoryReader);
 export const decisionReader = withBackup(createDecisionReader);
+export const publicProofReader = withBackup(createPublicProofReader);
 export const registrationReader = withBackup(createRegistrationReader);
 
 function roundReader(deployment: Deployment, rpc: string) {
