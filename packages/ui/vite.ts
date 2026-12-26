@@ -40,7 +40,14 @@ function shareTags(title: string) {
   const origin = process.env.ONEMORE_ORIGIN;
   if (!origin) return tags;
   const url = new URL(origin);
-  if (url.protocol !== 'https:' || url.pathname !== '/' || url.search || url.hash)
+  if (
+    url.protocol !== 'https:' ||
+    url.username ||
+    url.password ||
+    url.pathname !== '/' ||
+    url.search ||
+    url.hash
+  )
     throw new Error('ONEMORE_ORIGIN must be a bare https origin.');
   return [
     ...tags,

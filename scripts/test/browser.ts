@@ -1,13 +1,20 @@
-/** Run against a production preview with the release headers. No remote writes. */
+/** Run against the production preview or an explicitly selected HTTPS release. No remote writes. */
 import assert from 'node:assert/strict';
+import { encodePresentation } from '@onemore/credentials/codec';
 import { chromium } from 'playwright-core';
 import { preview } from 'vite';
 
-const server = await preview({ root: 'apps/onemore', preview: { host: '127.0.0.1', port: 4198 } });
+const siteIndex = process.argv.indexOf('--site');
+const site = siteIndex === -1 ? null : new URL(process.argv[siteIndex + 1] ?? '');
+if (site && (site.protocol !== 'https:' || site.href !== site.origin + '/'))
+  throw new Error('Expected a bare HTTPS origin after --site.');
+const server = site
+  ? null
+  : await preview({ root: 'apps/onemore', preview: { host: '127.0.0.1', port: 4198 } });
 try {
   const browser = await chromium.launch({ channel: 'chrome', headless: true });
   try {
-    const url = server.resolvedUrls!.local[0]!;
+    const url = site?.href ?? server!.resolvedUrls!.local[0]!;
     const page = await browser.newPage({
       viewport: { width: 360, height: 800 },
       colorScheme: 'dark',
@@ -20,6 +27,7 @@ try {
     });
     // No RPC is needed to try a local proof. Live test explicitly opts in below.
     await page.route('https://**', (r) => {
+      if (site && new URL(r.request().url()).origin === site.origin) return r.continue();
       failures.push('Unexpected remote request');
       return r.abort();
     });
@@ -33,6 +41,22 @@ try {
     assert.equal(proof.credential.commitments.length, 4);
     assert.equal(proof.openings, undefined);
     assert.equal(JSON.stringify(proof).match(/"salt"/g)?.length, 1);
+    // Opening an answer in a different browser must strip the fragment but
+    // still let the user return the link to the browser that asked.
+    const other = await browser.newPage();
+    await other.addInitScript(() => {
+      Object.defineProperty(navigator, 'clipboard', { value: undefined });
+    });
+    proof.credential.expiresAt = BigInt(proof.credential.expiresAt);
+    proof.request.expiresAt = BigInt(proof.request.expiresAt);
+    const answer = new URL('/check/#p=' + encodePresentation(proof), url);
+    await other.goto(answer.href);
+    await other.getByText('Not requested here').waitFor();
+    assert.equal(new URL(other.url()).hash, '');
+    await other.getByText('Copy answer link').click();
+    assert.equal(await other.getByLabel('Copy answer link manually').inputValue(), answer.href);
+    assert.equal(await other.evaluate(() => localStorage.length), 0);
+    await other.close();
     await page.getByText('Change the answer').click();
     await page.getByText(/Rejected.*does not match/).waitFor();
     await page.getByText('Reuse the proof').click();
@@ -108,5 +132,5 @@ try {
     await browser.close();
   }
 } finally {
-  await server.close();
+  await server?.close();
 }

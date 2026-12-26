@@ -45,7 +45,8 @@ export function mount(root: HTMLElement, context: PageContext) {
   const USED = 'onemore.verifier.used';
   const load = <T>(key: string): T[] => {
     try {
-      return JSON.parse(localStorage.getItem(key) ?? '[]') as T[];
+      const value: unknown = JSON.parse(localStorage.getItem(key) ?? '[]');
+      return Array.isArray(value) ? value : [];
     } catch {
       return [];
     }
@@ -56,7 +57,9 @@ export function mount(root: HTMLElement, context: PageContext) {
   // Recheck under one origin-wide lock after async signature recovery. Two tabs
   // can both pass the earlier check, but only one may consume the pending request.
   async function consume(challenge: Hex) {
-    return navigator.locks.request('onemore.verifier.requests', () => {
+    return navigator.locks.request('onemore.verifier.requests', { signal: context.signal }, () => {
+      // Navigation may have cancelled the check while waiting on another tab.
+      if (context.signal.aborted) return false;
       const key = challenge.toLowerCase();
       if (used().has(key) || !pending().some((p) => p.challenge.toLowerCase() === key))
         return false;
@@ -75,6 +78,24 @@ export function mount(root: HTMLElement, context: PageContext) {
       el('h1', title),
       el('p', message, 'notice bad'),
     );
+  }
+
+  function copyLink(label: string, link: string) {
+    const copy = el('button', label, 'secondary');
+    copy.onclick = async () => {
+      try {
+        await navigator.clipboard.writeText(link);
+        copy.textContent = 'Link copied';
+      } catch {
+        const input = el('input');
+        input.readOnly = true;
+        input.value = link;
+        input.setAttribute('aria-label', label + ' manually');
+        copy.replaceWith(input);
+        input.select();
+      }
+    };
+    return copy;
   }
 
   // --- Step 1: the verifier chooses what to ask. ---
@@ -156,7 +177,7 @@ export function mount(root: HTMLElement, context: PageContext) {
         }
         if (context.signal.aborted) return;
         const request = createRequest(location.origin, now(), 300n);
-        await navigator.locks.request('onemore.verifier.requests', () =>
+        await navigator.locks.request('onemore.verifier.requests', { signal: context.signal }, () =>
           save(PENDING, [
             ...pending(),
             {
@@ -219,20 +240,7 @@ export function mount(root: HTMLElement, context: PageContext) {
     timer.setAttribute('role', 'timer');
     const row = el('div', '', 'label');
     row.append(el('p', 'One-fact check', 'eyebrow'), timer);
-    const copy = el('button', 'Copy request link', 'secondary');
-    copy.onclick = async () => {
-      try {
-        await navigator.clipboard.writeText(link.href);
-        copy.textContent = 'Link copied';
-      } catch {
-        const input = el('input');
-        input.readOnly = true;
-        input.value = link.href;
-        input.setAttribute('aria-label', 'Copy request link manually');
-        copy.replaceWith(input);
-        input.select();
-      }
-    };
+    const copy = copyLink('Copy request link', link.href);
     let timerId: number | undefined;
     context.signal.addEventListener('abort', () => window.clearTimeout(timerId), { once: true });
     function tick() {
@@ -303,11 +311,19 @@ export function mount(root: HTMLElement, context: PageContext) {
     );
     if (used().has(p.request.challenge.toLowerCase()))
       return fail('Already used', FAILURES['challenge-used']);
-    if (!mine)
-      return fail(
+    if (!mine) {
+      fail(
         'Not requested here',
         'This browser did not create that request, or it expired. Copy the answer link and paste it into the browser that shows the question, or start a new check there.',
       );
+      // The router already stripped the private fragment from the address bar.
+      if (p.request.audience === location.origin && p.request.expiresAt > now()) {
+        const answer = new URL('/check/', location.origin);
+        answer.hash = new URLSearchParams({ p: encoded }).toString();
+        view.append(copyLink('Copy answer link', answer.href));
+      }
+      return;
+    }
     let anchor;
     try {
       anchor = await chain.trustAnchor(mine.roundId);
@@ -317,6 +333,7 @@ export function mount(root: HTMLElement, context: PageContext) {
         'Could not read the round from Base Sepolia. Check the connection, then scan the answer again.',
       );
     }
+    if (context.signal.aborted) return;
     if (!anchor) return fail('Unable to verify', 'The round is not on this contract.');
     const result = await verifyFact(p, {
       trust: anchor,
@@ -330,6 +347,7 @@ export function mount(root: HTMLElement, context: PageContext) {
       ...(mine.applicationId ? { expectedApplicationId: mine.applicationId } : {}),
       isUsed: (c) => used().has(c.toLowerCase()),
     });
+    if (context.signal.aborted) return;
     if (!result.ok) return fail('Answer rejected', FAILURES[result.reason]);
     try {
       if (!(await consume(p.request.challenge)))
