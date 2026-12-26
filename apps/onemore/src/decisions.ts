@@ -1,6 +1,6 @@
-import { NO_FUND, Phase } from '@onemore/shared/protocol';
+import { NO_FUND, Phase, FUNDS } from '@onemore/shared/protocol';
 import type { DecisionReport } from '@onemore/shared/reader';
-import { el, explorerLink, fundName } from '@onemore/ui/labels';
+import { el, explainShortage, explorerLink, fundName } from '@onemore/ui/labels';
 
 type List = DecisionReport['current'];
 
@@ -42,7 +42,7 @@ export function decisionPanel(report: DecisionReport) {
     list.funds.forEach((_, i) => {
       const row = body.insertRow();
       const mine = receipt.rank === i + 1;
-      const rank = el('th', String(i + 1) + (mine ? ' · You' : ''));
+      const rank = el('th', String(i + 1) + (mine ? ' · Selected' : ''));
       rank.scope = 'row';
       if (mine) row.className = 'mine';
       const start = assignment(opening, i);
@@ -50,25 +50,14 @@ export function decisionPanel(report: DecisionReport) {
       row.append(rank, el('td', start), el('td', end, start === end ? '' : 'changed'));
     });
     output.replaceChildren(
-      el('h2', title + ' · ' + count + ' of 4 funded'),
+      el('h2', title + ' · ' + count + ' of ' + FUNDS.length + ' funded'),
       el('p', caption),
       rows,
     );
     if (shortage) {
-      const { ranks, available, excluded } = shortage;
       output.append(
         el('h3', 'Why the waitlist?'),
-        el(
-          'p',
-          (ranks.length === 1 ? 'Rank ' : 'Ranks ') +
-            ranks.join(', ') +
-            ' can use at most ' +
-            available.length +
-            (available.length === 1 ? ' waiver' : ' waivers') +
-            '. The public record rules out ' +
-            excluded.join(', ') +
-            ' for every listed rank. Unshared answers count as possible matches.',
-        ),
+        el('p', explainShortage(shortage) + ' Unshared answers count as possible matches.'),
       );
     }
   }

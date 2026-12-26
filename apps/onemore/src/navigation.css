@@ -1,247 +1,326 @@
-/* The bar, moving glass and labels have separate paint layers. */
-nav {
-  display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
-  width: clamp(416px, 38vw, 488px);
+header {
+  position: sticky;
+  top: 0;
+  z-index: 5;
+  backdrop-filter: saturate(135%) blur(25px);
+  background: color-mix(in srgb, var(--bg) 84%, transparent);
+}
+nav,
+.theme-switch {
   position: relative;
   isolation: isolate;
-  padding: 5px;
-  border-radius: 36px;
-  background: linear-gradient(110deg, #ececf4c9, #f3f3fac9 55%, #e9eaf4bf);
+  display: grid;
+  align-items: center;
+  background: linear-gradient(135deg, var(--well), var(--track));
+  border-radius: 40px;
   box-shadow:
-    inset 0 1px 2px #2526410e,
-    inset 0 -1px 0 #fff,
-    0 0 0 1px #3e36500a;
-  -webkit-backdrop-filter: blur(24px) saturate(160%);
-  backdrop-filter: blur(24px) saturate(160%);
+    inset 0 1px 3px #170e0522,
+    0 1px 0 var(--shine),
+    0 0 0 1px var(--line);
   -webkit-tap-highlight-color: transparent;
 }
+nav {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  padding: 5px;
+  width: clamp(415px, 37vw, 485px);
+}
 nav a {
-  display: grid;
-  place-items: center;
-  min-height: 42px;
   position: relative;
+  height: 40px;
   border-radius: 28px;
-  color: #60606d;
+  color: var(--secondary);
   font-size: 14px;
-  font-weight: 550;
-  line-height: 1.25;
+  line-height: 1.2;
+  font-weight: 540;
 }
 .tab-caption {
+  position: absolute;
+  inset: 0;
   display: flex;
   align-items: center;
   justify-content: center;
   gap: 7px;
-  position: relative;
 }
-.tab-glass {
-  position: absolute;
-  inset: 0;
-  border-radius: inherit;
+.lit {
+  color: var(--ink);
   pointer-events: none;
-  background:
-    radial-gradient(ellipse at 50% 130%, #b4a1ff59, transparent 66%),
-    linear-gradient(164deg, #fffffffc 12%, #ffffffb8 54%, #f5f1ffcb 88%);
-  box-shadow:
-    inset 0 1.5px 1px #fff,
-    inset 0 -1.5px 1.5px #ffffffdb,
-    inset 2px 0 3px #fff,
-    inset -2px 0 4px #c4b9f644,
-    0 0 0 0.75px #695caa21,
-    0 2px 5px #352c6f16,
-    0 5px 13px #352c6f0b;
 }
-nav a[aria-current] {
-  color: #5538c3;
-}
+
 nav .icon {
   width: 17px;
   height: 17px;
 }
-nav a[aria-current] .icon {
-  stroke-width: 2.15;
+.lit .icon {
+  stroke-width: 2.1;
+  color: var(--accent);
 }
-@media (hover: hover) {
-  nav a:hover {
-    color: var(--violet);
-  }
+.unselected :is(.tab-glass, .lit) {
+  visibility: hidden;
 }
-@media (min-width: 761px) {
-  header {
-    position: sticky;
-    top: 0;
-    z-index: 5;
-  }
-  html {
-    scroll-padding-top: 94px;
-  }
+.tab-glass,
+.lens {
+  position: absolute;
+  border-radius: 40px;
+  pointer-events: none;
+  background:
+    radial-gradient(ellipse at 20% -10%, var(--shine), transparent 47%),
+    linear-gradient(145deg, var(--lens), var(--track) 68%, var(--lens));
+  box-shadow:
+    inset 0 1px 1px var(--shine),
+    inset 1px 0 1px var(--shine),
+    inset 0 -1px 1px var(--rim),
+    inset -1px 0 2px #2b140f39,
+    0 2px 6px #180e042c,
+    0 0 0 0.6px #603b231c;
 }
-@media (max-width: 870px) {
+.tab-glass {
+  left: 5px;
+  width: calc(25% - 2.5px);
+  top: 5px;
+  bottom: 5px;
+}
+.utilities,
+.guide-open {
+  display: flex;
+  align-items: center;
+  gap: 21px;
+}
+.utilities {
+  justify-self: end;
+}
+.guide-open {
+  font-size: 14px;
+  gap: 6px;
+  font-weight: 540;
+  min-height: 44px;
+}
+.guide-open .icon {
+  width: 17px;
+}
+.guide-open:hover,
+nav a:hover {
+  color: var(--accent);
+}
+.theme-switch {
+  width: 84px;
+  height: 40px;
+  padding: 3px;
+  grid-template-columns: 1fr 1fr;
+  justify-items: center;
+}
+.theme-switch .icon {
+  position: relative;
+  width: 18px;
+  height: 18px;
+  transition:
+    opacity 0.28s,
+    transform 0.52s var(--spring);
+}
+.lens {
+  width: calc(50% - 3px);
+  inset: 3px auto 3px 3px;
+  display: grid;
+  place-items: center;
+  transition: transform 0.58s cubic-bezier(0.3, 0.08, 0.11, 1.1);
+  background: linear-gradient(145deg, var(--lens), var(--well) 65%, var(--lens));
+}
+[aria-checked='true'] .lens {
+  transform: translateX(100%);
+}
+.theme-switch[aria-checked='false'] .icon:first-of-type circle,
+.theme-switch[aria-checked='false'] .icon:first-of-type path {
+  fill: currentColor;
+}
+.theme-switch[aria-checked='true'] .icon:first-of-type,
+.theme-switch[aria-checked='false'] .icon:last-of-type {
+  opacity: 0.52;
+  transform: scale(0.86) rotate(12deg);
+}
+.theme-switch[aria-checked='true'] .icon:last-of-type {
+  filter: drop-shadow(0 0 4px #fac984);
+  color: #ffe6bf;
+}
+.eclipse {
+  position: absolute;
+  width: 17px;
+  height: 17px;
+  background: #201c18;
+  border-radius: 50%;
+  box-shadow:
+    0 0 1px 1px white,
+    0 0 4px 2px #ffcd75,
+    0 0 12px 5px #e9b4558c;
+  opacity: 0;
+}
+.eclipse:after {
+  content: '';
+  position: absolute;
+  top: 2px;
+  right: 0;
+  width: 4px;
+  height: 4px;
+  background: white;
+  box-shadow: 0 0 6px 2px #ffdba6;
+  border-radius: 50%;
+}
+.guide.paper {
+  width: min(92%, 560px);
+  max-height: 85dvh;
+  overscroll-behavior: contain;
+}
+.guide > p {
+  margin: 14px 0 21px;
+}
+.guide details {
+  border-top: 1px solid var(--line);
+}
+.guide ol {
+  color: var(--secondary);
+  padding-left: 21px;
+  font-size: 15px;
+  margin: 0;
+}
+.guide li {
+  margin-bottom: 9px;
+  padding-left: 4px;
+}
+.guide li::marker {
+  color: var(--accent);
+  font-weight: 600;
+}
+.guide .link-out {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin: 15px 0 18px;
+}
+@media (max-width: 980px) {
   nav {
-    width: 382px;
+    width: 380px;
   }
   nav a {
     font-size: 13px;
   }
-}
-@media (max-width: 760px) {
-  nav {
-    position: fixed;
-    z-index: 5;
-    inset: auto 4% max(13px, env(safe-area-inset-bottom));
-    width: auto;
-    max-width: 500px;
-    margin: auto;
-    padding: 6px;
-    background: linear-gradient(155deg, #fafafff2, #e8e8f4e6);
-    border: 1px solid #fff;
-    box-shadow:
-      inset 0 1px 2px #fff,
-      0 6px 30px #17162f1a,
-      0 1px 3px #10102612;
+  .utilities {
+    gap: 13px;
   }
-  nav a {
-    min-height: 56px;
-    font-size: 11.5px;
+  .guide-open {
+    font-size: 13px;
+  }
+  .guide-open .icon {
+    display: none;
+  }
+}
+@media (min-width: 761px) and (max-width: 850px) {
+  .bar {
+    display: flex;
+  }
+  nav {
+    width: 348px;
+  }
+  .theme-switch {
+    width: 71px;
+    height: 36px;
   }
   .tab-caption {
-    flex-direction: column;
     gap: 4px;
+  }
+}
+@media (max-width: 760px) {
+  header {
+    position: static;
+    backdrop-filter: none;
+  }
+  nav {
+    position: fixed;
+    z-index: 6;
+    inset: auto 4% max(13px, env(safe-area-inset-bottom));
+    margin: auto;
+    width: auto;
+    max-width: 500px;
+    backdrop-filter: blur(25px);
+    box-shadow:
+      inset 0 1px 1px var(--shine),
+      0 5px 26px #180f0721,
+      0 0 0 1px var(--line);
+  }
+  nav a {
+    height: 57px;
+    font-size: 11.5px;
   }
   nav .icon {
     width: 21px;
     height: 21px;
   }
-}
-@media (prefers-reduced-motion: no-preference) {
-  @view-transition {
-    navigation: auto;
-  }
-  header {
-    view-transition-name: chrome;
-  }
-  nav {
-    view-transition-name: track;
-  }
-  .tab-glass {
-    view-transition-name: glass;
-  }
-  nav a:nth-child(1) .tab-caption {
-    view-transition-name: overview;
-  }
-  nav a:nth-child(2) .tab-caption {
-    view-transition-name: wallet;
-  }
-  nav a:nth-child(3) .tab-caption {
-    view-transition-name: receipts;
-  }
-  nav a:nth-child(4) .tab-caption {
-    view-transition-name: verify;
-  }
   .tab-caption {
-    transition: transform 0.24s var(--spring);
+    flex-direction: column;
+    gap: 4px;
   }
-  nav a:active .tab-caption {
-    transform: scale(0.94);
+  .theme-switch {
+    width: 74px;
+    height: 36px;
   }
-  :root:active-view-transition:not(.same-tab) .tab-glass::after {
-    content: '';
-    position: absolute;
-    inset: 0;
-    border-radius: inherit;
-    background: linear-gradient(115deg, transparent 36%, #fffd 48%, transparent 61%) 100% 0/250%
-      100%;
-    animation: glint 440ms var(--spring) both;
-  }
-  :root.backward .tab-glass::after {
-    animation-direction: reverse;
-  }
-  ::view-transition {
-    pointer-events: none;
-  }
-  ::view-transition-group(*) {
-    animation-duration: 300ms;
-    animation-timing-function: var(--spring);
-  }
-  ::view-transition-group(chrome) {
-    z-index: 1;
-  }
-  ::view-transition-group(track) {
-    z-index: 2;
-  }
-  ::view-transition-group(glass) {
-    z-index: 3;
-    animation-duration: 460ms;
-    animation-timing-function: cubic-bezier(0.24, 0.72, 0.22, 1.11);
-  }
-  ::view-transition-group(overview),
-  ::view-transition-group(wallet),
-  ::view-transition-group(receipts),
-  ::view-transition-group(verify) {
-    z-index: 4;
-  }
-  ::view-transition-old(glass),
-  ::view-transition-old(track) {
-    display: none;
-  }
-  ::view-transition-new(glass),
-  ::view-transition-new(track) {
-    animation: none;
-    mix-blend-mode: normal;
-  }
-  ::view-transition-image-pair(glass) {
-    animation: flow 460ms ease-in-out both;
-  }
-  :root {
-    --travel: 36px;
-  }
-  :root.backward {
-    --travel: -36px;
-  }
-  :root.same-tab {
-    --travel: 0px;
-  }
-  :root.same-tab::view-transition-image-pair(glass) {
-    animation: none;
-  }
-  ::view-transition-old(root) {
-    animation: leave 145ms ease-out both;
-  }
-  ::view-transition-new(root) {
-    animation: enter 350ms var(--spring) 48ms both;
+  .guide.paper {
+    padding: 24px;
   }
 }
-@keyframes flow {
-  0%,
-  100% {
-    transform: scale(1);
+@media (max-width: 374px) {
+  .guide-open {
+    font-size: 0;
+    gap: 0;
   }
-  28% {
-    transform: scale(1.22, 0.9);
+  .guide-open .icon {
+    display: block;
+    width: 22px;
   }
-  62% {
-    transform: scale(0.96, 1.045);
-  }
-  82% {
-    transform: scale(1.018, 0.99);
-  }
+}
+/* Only the route body is captured. The interactive header and glass never unmount. */
+:root {
+  view-transition-name: none;
+  --travel: 32px;
+}
+:root.backward {
+  --travel: -32px;
+}
+main {
+  view-transition-name: content;
+}
+main:focus {
+  outline: none;
+}
+::view-transition {
+  pointer-events: none;
+}
+::view-transition-group(*) {
+  animation-duration: 330ms;
+  animation-timing-function: var(--spring);
+}
+::view-transition-old(outgoing) {
+  animation: leave 0.14s ease-out both;
+}
+::view-transition-new(content) {
+  animation: enter 0.31s var(--spring) 55ms both;
 }
 @keyframes leave {
   to {
     opacity: 0;
     transform: translateX(calc(-0.6 * var(--travel))) scale(0.991);
-    filter: blur(3px);
+    filter: blur(2px);
   }
 }
 @keyframes enter {
   from {
     opacity: 0;
-    transform: translateX(var(--travel)) scale(0.988);
+    transform: translateX(var(--travel)) scale(0.995);
   }
 }
-
-@keyframes glint {
-  to {
-    background-position: 0 0;
+@media (prefers-reduced-motion: no-preference) {
+  nav a:active .tab-caption {
+    transform: scale(0.96);
+  }
+  @supports not (view-transition-name: content) {
+    main {
+      animation: enter 0.28s var(--spring);
+    }
   }
 }

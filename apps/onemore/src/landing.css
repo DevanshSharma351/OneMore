@@ -1,0 +1,311 @@
+main.landing {
+  padding: 0;
+  flex: 1;
+}
+.hero {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  background: var(--sky);
+  border-bottom: 1px solid var(--line);
+}
+.hero-inner {
+  display: flex;
+  align-items: center;
+  min-height: clamp(530px, 66svh, 720px);
+  padding-block: 68px;
+}
+.headline {
+  width: 52%;
+}
+.sky {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  overflow: hidden;
+  background:
+    radial-gradient(ellipse 48% 95% at 80% 53%, var(--sunlight), transparent 87%), var(--sky);
+}
+.sunset {
+  position: absolute;
+  width: 50%;
+  aspect-ratio: 1;
+  left: 74%;
+  top: 45%;
+  transform: translate(-50%, -50%);
+  background: radial-gradient(
+    circle,
+    #191716 31.5%,
+    #fff6cb 32.35%,
+    #ffbf65 32.75%,
+    #faae5c33 36%,
+    transparent 50%
+  );
+  mask-image: radial-gradient(circle, black 35%, transparent 65%);
+}
+.eec-stage {
+  position: absolute;
+  inset: 0;
+  filter: saturate(0.46) sepia(0.25);
+}
+.eec-stage canvas {
+  mask-image: radial-gradient(circle, black 32.6%, transparent 40%);
+}
+.sky svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  mask-image: linear-gradient(96deg, transparent 12%, #0001 32%, #000 58%);
+}
+.kicker {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  font-size: 11px;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  font-weight: 650;
+  color: var(--accent);
+}
+.kicker::before {
+  content: '';
+  width: 30px;
+  border-top: 1px solid;
+}
+.headline h1 {
+  font-size: clamp(68px, 7.2vw, 110px);
+  line-height: 0.99;
+  font-weight: 540;
+  letter-spacing: -0.043em;
+  word-spacing: 0.08em;
+  margin: 26px 0 22px;
+}
+.headline em {
+  font-family: 'Baskerville', 'Georgia', serif;
+  font-weight: 400;
+  font-size: 1.11em;
+  letter-spacing: -0.032em;
+  color: var(--accent);
+}
+.headline p {
+  font-size: clamp(17px, 1.35vw, 20px);
+  color: var(--secondary);
+  max-width: 405px;
+  line-height: 1.5;
+  letter-spacing: -0.019em;
+}
+.hero-links {
+  display: flex;
+  align-items: center;
+  gap: 28px;
+  margin-top: 34px;
+}
+.hero-links a {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 15px;
+  font-weight: 570;
+  min-height: 48px;
+}
+.hero-links .icon {
+  width: 18px;
+}
+/* Originkit Arrow Reveal Button, adapted for a native link and keyboard focus. */
+.hero-links .reveal {
+  position: relative;
+  isolation: isolate;
+  border-radius: 40px;
+  padding: 6px 6px 6px 23px;
+  background: var(--action);
+  color: var(--action-text);
+  gap: 21px;
+  overflow: hidden;
+}
+.reveal span {
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  color: #291e13;
+}
+.reveal:before {
+  content: '';
+  position: absolute;
+  inset: 6px 6px 6px auto;
+  width: 40px;
+  border-radius: 40px;
+  background: linear-gradient(115deg, #ffedcf, #deaa72);
+  z-index: -1;
+  transition: width 0.46s cubic-bezier(0.44, 0, 0.56, 1);
+}
+.reveal:is(:hover, :focus-visible):before {
+  width: calc(100% - 12px);
+}
+.reveal:is(:hover, :focus-visible) {
+  color: #25190c;
+}
+.reveal .icon {
+  transition: transform 0.46s var(--spring);
+}
+.reveal:is(:hover, :focus-visible) .icon {
+  transform: rotate(-40deg);
+}
+.routes {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  padding-block: clamp(36px, 5vh, 68px);
+}
+.routes a {
+  padding-inline: clamp(28px, 4vw, 62px);
+  border-left: 1px solid var(--line);
+}
+.routes a:first-child {
+  padding-left: 0;
+  border: 0;
+}
+.routes a:last-child {
+  padding-right: 0;
+}
+.routes .icon {
+  width: 24px;
+  height: 24px;
+  stroke-width: 1.55;
+  color: var(--accent);
+}
+.routes h2 {
+  font-size: clamp(20px, 1.72vw, 25px);
+  font-weight: 580;
+  display: flex;
+  gap: 12px;
+  align-items: center;
+  margin: 16px 0 10px;
+}
+.routes h2 .icon {
+  width: 17px;
+  transition: transform 0.32s var(--spring);
+}
+.routes a:hover h2 .icon {
+  transform: translate(3px, -3px);
+}
+.routes p {
+  font-size: 15.5px;
+  line-height: 1.5;
+  color: var(--secondary);
+  max-width: 31ch;
+}
+@media (max-width: 990px) {
+  .hero-links {
+    gap: 15px;
+  }
+  .hero-links a {
+    font-size: 14px;
+  }
+  .headline {
+    width: 55%;
+  }
+  .headline p {
+    max-width: 330px;
+  }
+  .sky svg {
+    mask-image: linear-gradient(96deg, transparent 36%, black 65%);
+  }
+  .sunset {
+    width: 63%;
+    left: 77%;
+  }
+  .routes a {
+    padding-inline: 25px;
+  }
+}
+@media (max-width: 760px) {
+  .hero-inner {
+    align-items: flex-start;
+    padding-top: 40px;
+    padding-bottom: clamp(228px, 59vw, 300px);
+    min-height: 0;
+  }
+  .headline {
+    width: 100%;
+  }
+  .headline h1 {
+    font-size: clamp(50px, 14.5vw, 78px);
+    margin: 20px 0;
+  }
+  .headline p {
+    font-size: 16px;
+    max-width: 380px;
+  }
+  .hero-links {
+    margin-top: 21px;
+    gap: 18px;
+    flex-wrap: wrap;
+  }
+  .hero-links .reveal {
+    padding-left: 18px;
+    gap: 12px;
+  }
+  .kicker {
+    font-size: 10px;
+  }
+  .sky {
+    background:
+      radial-gradient(ellipse 90% 45% at 65% 98%, var(--sunlight), transparent 95%), var(--sky);
+  }
+  .sunset {
+    width: min(90vw, 420px);
+    left: 62%;
+    top: auto;
+    bottom: clamp(15px, 3.6vw, 20px);
+    transform: translate(-50%, 25%);
+  }
+  .sky svg {
+    top: auto;
+    height: clamp(245px, 65vw, 340px);
+    width: 148%;
+    left: -38%;
+    mask-image: none;
+  }
+  .routes {
+    grid-template-columns: 1fr;
+    padding: 6px 0 20px;
+  }
+  .routes a,
+  .routes a:first-child,
+  .routes a:last-child {
+    position: relative;
+    padding: 23px 4px 23px 43px;
+    border: 0;
+    border-top: 1px solid var(--line);
+  }
+  .routes a > .icon {
+    position: absolute;
+    top: 24px;
+    left: 1px;
+  }
+  .routes a:first-child {
+    border: 0;
+  }
+  .routes h2 {
+    margin: 0 0 7px;
+    justify-content: space-between;
+  }
+  .routes p {
+    font-size: 14px;
+    max-width: 100%;
+  }
+}
+@media (max-width: 374px) {
+  .hero-links {
+    gap: 9px;
+  }
+  .hero-links a {
+    font-size: 13px;
+  }
+  .hero-links .reveal {
+    padding-left: 13px;
+    gap: 6px;
+  }
+}

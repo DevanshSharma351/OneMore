@@ -1,0 +1,166 @@
+@property --sky {
+  syntax: '<color>';
+  inherits: true;
+  initial-value: #f5f2eb;
+}
+@property --sunlight {
+  syntax: '<color>';
+  inherits: true;
+  initial-value: #e4bd91;
+}
+@property --track {
+  syntax: '<color>';
+  inherits: true;
+  initial-value: #f0ede7;
+}
+@property --lens {
+  syntax: '<color>';
+  inherits: true;
+  initial-value: #fffefc;
+}
+@property --well {
+  syntax: '<color>';
+  inherits: true;
+  initial-value: #e2ded7;
+}
+:root {
+  --bg: #f8f7f3;
+  --ink: #241f1b;
+  --secondary: #605b55;
+  --accent: #845128;
+  --line: #dedad3;
+  --soft: #efe9de;
+  --well: #e2ded7;
+  --track: #f0ede7;
+  --surface: #fffefa;
+  --field: #f8f7f3;
+  --action: #24211e;
+  --action-text: #fffaf4;
+  --hover: #513b2a;
+  --danger: #92282a;
+  --shine: #fff;
+  --rim: #fff4e3;
+  --lens: #fffefc;
+  --sky: #f5f2eb;
+  --sunlight: #e4bd91;
+  --ridge-a: #cdc2b4;
+  --ridge-b: #796757;
+  --ridge-c: #f3e3c7;
+  --engraving: #493c3150;
+  --shadow: inset 0 0 0 1px #633a1012, 0 2px 4px #38260405, 0 10px 36px #3c261309;
+  color-scheme: light;
+}
+:root[data-theme='dark'] {
+  --bg: #121110;
+  --ink: #f6f1e9;
+  --secondary: #c1b9ae;
+  --accent: #edc494;
+  --line: #403c36;
+  --soft: #352c23;
+  --well: #1d1a18;
+  --track: #2a2724;
+  --surface: #201e1c;
+  --field: #181614;
+  --action: #efdbc0;
+  --action-text: #221c13;
+  --hover: #fff3e1;
+  --shine: #fff6e476;
+  --rim: #f9d5a995;
+  --lens: #5b554d;
+  --sky: #161412;
+  --sunlight: #66442d;
+  --ridge-a: #292522;
+  --ridge-b: #0a0909;
+  --ridge-c: #886c50;
+  --engraving: #ffdebc43;
+  --shadow: inset 0 0 0 1px #fff3dd16, 0 10px 40px #0002;
+  color-scheme: dark;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .hero,
+  .paper,
+  header,
+  nav,
+  .home,
+  .theme-switch,
+  .story,
+  .board,
+  input,
+  textarea,
+  select,
+  .bookmark {
+    transition:
+      background-color 0.42s ease,
+      color 0.32s,
+      border-color 0.38s,
+      box-shadow 0.44s;
+  }
+  :root {
+    transition:
+      color 0.32s,
+      background-color 0.42s,
+      --sky 0.45s ease,
+      --sunlight 0.45s ease,
+      --track 0.45s ease,
+      --lens 0.45s ease,
+      --well 0.45s ease;
+  }
+  .sky stop {
+    transition: stop-color 0.54s ease;
+  }
+}
+[data-theme='dark'] .notice {
+  background: #3e301d;
+  color: #f2d49c;
+}
+[data-theme='dark'] :is(.notice.ok, .phase) {
+  background: #16382a;
+  color: #98e4ba;
+}
+[data-theme='dark'] .notice.bad {
+  background: #431f1e;
+  color: #ffb7b1;
+}
+[data-theme='dark'] .steps .done {
+  color: #8dddd1;
+}
+[data-theme='dark'] .workspace .drop-zone {
+  border-color: #ae956b;
+}
+#share {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+#share > * {
+  height: 100%;
+  align-content: center;
+}
+#share > *:hover {
+  background: var(--well);
+}
+.qr {
+  background: #fff;
+  border-radius: 16px;
+  overflow: hidden;
+}
+.network {
+  font-size: 12px;
+  padding: 7px 10px;
+}
+.network:before {
+  width: 13px;
+  height: 13px;
+}
+@media (max-width: 420px) {
+  footer.wrap {
+    font-size: 10px;
+  }
+  .network {
+    font-size: 11px;
+  }
+}
+
+[data-theme='dark'] .fund-icon {
+  color: color-mix(in srgb, var(--color) 65%, white);
+  background: color-mix(in srgb, var(--color) 16%, var(--surface));
+}

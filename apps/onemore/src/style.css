@@ -1,11 +1,4 @@
 :root {
-  --bg: #f6f6f9;
-  --ink: #1c1c21;
-  --secondary: #65656f;
-  --line: #e8e8ef;
-  --violet: #6646df;
-  --soft: #efecff;
-  --shadow: 0 1px 3px #24223b08, 0 6px 20px #24223b04, inset 0 0 0 1px #22214209;
   --spring: cubic-bezier(0.2, 0.75, 0.22, 1);
   background: var(--bg);
   color: var(--ink);
@@ -17,7 +10,6 @@
     sans-serif;
   letter-spacing: -0.013em;
   -webkit-font-smoothing: antialiased;
-  color-scheme: light;
 }
 * {
   box-sizing: border-box;
@@ -64,7 +56,7 @@ button:disabled {
   cursor: progress;
 }
 :focus-visible {
-  outline: 3px solid #7758ef;
+  outline: 3px solid var(--accent);
   outline-offset: 4px;
 }
 .icon {
@@ -95,11 +87,10 @@ h3 {
   font-size: 19px;
 }
 .wrap {
-  width: min(1100px, 90%);
+  width: min(1190px, 90%);
   margin-inline: auto;
 }
 header {
-  background: #fff;
   border-bottom: 1px solid var(--line);
 }
 .bar,
@@ -119,8 +110,6 @@ footer,
 }
 .brand,
 .network,
-.tile,
-.go,
 .controls,
 .text-button,
 .circle,
@@ -153,7 +142,7 @@ footer,
   font-weight: 550;
   padding: 9px 14px;
   border-radius: 30px;
-  border: 1px solid #e5e5ec;
+  border: 1px solid var(--line);
 }
 .network:before {
   content: '';
@@ -170,13 +159,12 @@ main {
 }
 .text-button,
 .circle,
-.picker,
-.go {
+.picker {
   border-radius: 99px;
   justify-content: center;
   font-size: 14px;
   font-weight: 550;
-  background: #fff;
+  background: var(--surface);
   box-shadow: var(--shadow);
 }
 .text-button {
@@ -187,20 +175,14 @@ main {
   width: 18px;
   height: 18px;
 }
-.circle,
-.go {
+.circle {
   width: 41px;
   height: 41px;
   flex: none;
 }
-.go {
-  background: #f4f4f7;
-  box-shadow: none;
-}
 .paper,
-.tile,
 .story {
-  background: white;
+  background: var(--surface);
   border-radius: 29px;
   box-shadow: var(--shadow);
   min-width: 0;
@@ -208,8 +190,8 @@ main {
 .paper button:not(.circle, .text-button) {
   justify-content: center;
   gap: 14px;
-  background: #1d1d23;
-  color: white;
+  background: var(--action);
+  color: var(--action-text);
   border-radius: 99px;
   min-height: 49px;
   font-size: 15px;
@@ -262,24 +244,24 @@ main {
   color: #747481;
 }
 .fund-0 {
-  --color: #8864f4;
-  --tone: #764ee4;
-  --tint: #f0ebff;
+  --color: #b77257;
+  --tone: #914930;
+  --tint: #f8eae1;
 }
 .fund-1 {
-  --color: #4b9afd;
-  --tone: #2779e0;
-  --tint: #e8f3ff;
+  --color: #718faf;
+  --tone: #426688;
+  --tint: #e5edf4;
 }
 .fund-2 {
-  --color: #28c49b;
-  --tone: #009e77;
-  --tint: #e2f9f1;
+  --color: #58a28c;
+  --tone: #266955;
+  --tint: #e3f2eb;
 }
 .fund-3 {
-  --color: #ffac4b;
-  --tone: #d48011;
-  --tint: #fff2df;
+  --color: #dca451;
+  --tone: #926018;
+  --tint: #f9eed8;
 }
 .arc {
   position: absolute;
@@ -314,7 +296,7 @@ main {
   height: 24px;
 }
 .round-footer a {
-  color: var(--violet);
+  color: var(--accent);
   gap: 6px;
 }
 .round-state {
@@ -472,24 +454,12 @@ dialog p {
   a:active:not(nav a) {
     transform: scale(0.975);
   }
-  @media (hover: hover) {
-    .tile:hover img {
-      transform: translateY(-3px) rotate(-5deg) scale(1.07);
-    }
-    .tile:hover {
-      transform: translateY(-3px);
-      box-shadow:
-        0 12px 32px #2723470e,
-        0 3px 8px #3331520a;
-    }
-  }
 }
 @media (hover: hover) {
-  .tile:hover .go,
   .circle:hover,
   .text-button:hover {
-    background: var(--violet);
-    color: white;
+    background: var(--soft);
+    color: var(--accent);
   }
   .round-footer a:hover {
     text-decoration: underline;

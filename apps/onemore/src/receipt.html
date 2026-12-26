@@ -1,0 +1,55 @@
+<section class="home paper" id="home" hidden>
+  <p class="eyebrow">Receipts</p>
+  <h1>Check a receipt</h1>
+  <p class="intro">
+    Paste a receipt link to read the recorded decision from Base Sepolia. No wallet or college login
+    needed.
+  </p>
+  <form id="lookup" class="stack lookup">
+    <label
+      >Receipt link<input name="link" type="url" required placeholder="Paste your receipt link"
+    /></label>
+    <button type="submit">Open receipt</button>
+  </form>
+  <div id="sample" class="samples" hidden></div>
+</section>
+<article id="receipt" hidden>
+  <a href="/overview/" class="back">← Overview</a>
+  <section class="paper">
+    <div id="result" role="status" aria-live="polite">
+      <p class="eyebrow">Application receipt</p>
+      <h1>Checking the chain…</h1>
+    </div>
+    <label id="watch-row" hidden>
+      <input type="checkbox" id="watch" />
+      Watch for changes every 15s while visible
+    </label>
+    <div class="receipt-controls">
+      <button id="retry" type="button" disabled>Check again</button>
+      <button id="save" type="button" class="secondary" hidden></button>
+    </div>
+    <p id="saved-message" role="status" class="hint"></p>
+  </section>
+  <details id="decision" class="paper" hidden>
+    <summary>Why this result? Compare outcomes</summary>
+    <div id="proof" role="status"></div>
+  </details>
+  <div id="share" class="actions" hidden>
+    <button id="copy" type="button">Copy link</button>
+    <button id="explore">Explore round</button><button id="show-qr" type="button">Share QR</button>
+    <a>Verify eligibility →</a>
+  </div>
+  <details id="details" hidden>
+    <summary>Receipt details</summary>
+    <dl id="refs"></dl>
+  </details>
+</article>
+<dialog class="paper" id="code" aria-labelledby="qr-title">
+  <div class="section-head">
+    <h2 id="qr-title">Share receipt</h2>
+    <button class="circle" aria-label="Close QR code"></button>
+  </div>
+  <p>Anyone with this link can check the public application and its history.</p>
+  <div id="qr-image"></div>
+  <button id="send" hidden>Share link</button>
+</dialog>

@@ -4,10 +4,10 @@
   justify-items: center;
   gap: 4px;
   padding: 26px 10px;
-  background: #f6f4ff;
-  border: 1.5px dashed #a694ef;
+  background: var(--soft);
+  border: 1.5px dashed var(--accent);
   border-radius: 20px;
-  color: #5133be;
+  color: var(--accent);
   text-align: center;
   font-size: 17px;
 }
@@ -24,11 +24,11 @@
   cursor: pointer;
 }
 .drop-zone:is(:hover, .dragging, :focus-within) {
-  background: #ede8ff;
-  border-color: var(--violet);
+  background: var(--soft);
+  border-color: var(--accent);
 }
 .drop-zone:focus-within {
-  outline: 3px solid var(--violet);
+  outline: 3px solid var(--accent);
   outline-offset: 3px;
 }
 #view details.paste-option {
@@ -36,7 +36,7 @@
 }
 .paste-option summary {
   font-size: 14px;
-  color: var(--violet);
+  color: var(--accent);
   padding: 6px 0;
 }
 .stack [role='status']:empty {

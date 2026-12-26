@@ -9,23 +9,31 @@ import './saved.css';
 
 const store = bookmarks(deployment, receiptBase);
 
-function watch(render: () => void) {
-  window.addEventListener('storage', (e) => {
-    if (!e.key || e.key.startsWith(store.prefix)) render();
-  });
-  window.addEventListener('pageshow', (e) => {
-    if (e.persisted) render();
-  });
+function watch(signal: AbortSignal, render: () => void) {
+  window.addEventListener(
+    'storage',
+    (e) => {
+      if (!e.key || e.key.startsWith(store.prefix)) render();
+    },
+    { signal },
+  );
+  window.addEventListener(
+    'pageshow',
+    (e) => {
+      if (e.persisted) render();
+    },
+    { signal },
+  );
   render();
 }
 
-export function savedList(parent: HTMLElement) {
+export function savedList(parent: HTMLElement, signal: AbortSignal) {
   const section = el('section', '', 'saved');
   const title = el('h2', 'Saved on this device');
   const message = el('p');
   message.setAttribute('role', 'status');
   parent.prepend(section);
-  watch(render);
+  watch(signal, render);
   function render() {
     const items = store.list();
     section.hidden = !items.length;
@@ -60,8 +68,13 @@ export function savedList(parent: HTMLElement) {
   }
 }
 
-export function saveControl(button: HTMLButtonElement, message: HTMLElement, ref: ReceiptRef) {
-  watch(() => {
+export function saveControl(
+  button: HTMLButtonElement,
+  message: HTMLElement,
+  ref: ReceiptRef,
+  signal: AbortSignal,
+) {
+  watch(signal, () => {
     render();
     message.textContent = '';
   });

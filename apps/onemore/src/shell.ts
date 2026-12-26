@@ -1,9 +1,15 @@
-import './style.css';
-import './navigation.css';
 import { el, explorerLink } from '@onemore/ui/labels';
 import { deployment } from './config.ts';
 
+import { setupGuide } from './guide.ts';
+import { themeButton } from './theme.ts';
+import { tabMotion } from './tabs.ts';
+
 const paths = {
+  sun: 'M17 12a5 5 0 1 1-10 0 5 5 0 0 1 10 0M12 1v2m0 18v2M1 12h2m18 0h2M4 4l1.5 1.5m13 13L20 20M20 4l-1.5 1.5m-13 13L4 20',
+  moon: 'M21 14.1A9.4 9.4 0 0 1 9.9 3 9.5 9.5 0 1 0 21 14.1Z',
+  upRight: 'M5 19 19 5M6 5h13v13',
+  plus: 'M5 12h14M12 5v14',
   overview:
     'M3 5a2 2 0 0 1 2-2h4v7H3zM15 3h4a2 2 0 0 1 2 2v5h-6zM3 15h6v6H5a2 2 0 0 1-2-2zM15 15h6v4a2 2 0 0 1-2 2h-4z',
   wallet: 'M20 10V7H5a2 2 0 0 1 0-4h12v4M3 5v13a2 2 0 0 0 2 2h15v-4M21 11h-5a2.5 2.5 0 0 0 0 5h5z',
@@ -30,88 +36,60 @@ export function icon(name: keyof typeof paths) {
   return node;
 }
 
-const header = el('header');
-const bar = el('div', '', 'bar wrap');
-const brand = el('a', 'OneMore', 'brand');
-brand.href = '/';
-const mark = el('img');
-mark.src = '/mark.svg';
-mark.alt = '';
-brand.prepend(mark);
-const nav = el('nav');
-nav.setAttribute('aria-label', 'Main');
 const tabs = [
-  ['', 'Overview', 'overview'],
-  ['wallet', 'Wallet', 'wallet'],
-  ['receipt', 'Receipts', 'receipt'],
-  ['check', 'Verify', 'check'],
+  ['/overview/', 'Overview', 'overview'],
+  ['/wallet/', 'Wallet', 'wallet'],
+  ['/receipt/', 'Receipts', 'receipt'],
+  ['/check/', 'Verify', 'check'],
 ] as const;
 
-function tabIndex(pathname: string) {
-  const route = pathname.split('/')[1];
-  return tabs.findIndex(([path]) => path === (route === 'present' ? 'wallet' : route));
+export function shell() {
+  const header = el('header');
+  const bar = el('div', '', 'bar wrap');
+  const brand = el('a', 'OneMore', 'brand');
+  brand.href = '/';
+  const mark = el('img');
+  mark.src = '/mark.svg';
+  mark.alt = '';
+  brand.prepend(mark);
+  const nav = el('nav');
+  nav.setAttribute('aria-label', 'Main');
+  const glass = el('span', '', 'tab-glass');
+  glass.setAttribute('aria-hidden', 'true');
+  nav.append(glass);
+  const links = tabs.map(([path, label, glyph]) => {
+    const link = el('a');
+    link.href = path;
+    const caption = el('span', label, 'tab-caption');
+    caption.prepend(icon(glyph));
+    const lit = caption.cloneNode(true) as HTMLElement;
+    lit.classList.add('lit');
+    lit.setAttribute('aria-hidden', 'true');
+    link.append(caption, lit);
+    nav.append(link);
+    return link;
+  });
+  const actions = el('div', '', 'utilities');
+  actions.append(setupGuide(), themeButton());
+  bar.append(brand, nav, actions);
+  header.append(bar);
+  const footer = el('footer', '', 'wrap');
+  const network = explorerLink('address/' + deployment.contractAddress, 'Base Sepolia');
+  network.className = 'network';
+  footer.append(el('span', 'OneMore · Testnet only · No real funds'), network);
+  document.body.prepend(header);
+  document.body.append(footer);
+  const move = tabMotion(nav, glass, links);
+  return (path: string) => {
+    if (path === '/overview/') {
+      links[0]!.href = path + location.search;
+    }
+    const index = links.findIndex((a) => a.pathname === (path === '/present/' ? '/wallet/' : path));
+    links.forEach((link, i) =>
+      i === index
+        ? link.setAttribute('aria-current', 'page')
+        : link.removeAttribute('aria-current'),
+    );
+    return move(index);
+  };
 }
-
-const selected = tabIndex(location.pathname);
-tabs.forEach(([path, label, glyph], index) => {
-  const a = el('a');
-  const caption = el('span', label, 'tab-caption');
-  caption.prepend(icon(glyph));
-  a.href = path ? '/' + path + '/' : '/';
-  if (index === selected) {
-    a.setAttribute('aria-current', 'page');
-    const lens = el('span', '', 'tab-glass');
-    lens.setAttribute('aria-hidden', 'true');
-    a.append(lens);
-    // A second tap on this exact route should not throw away an in-progress form.
-    a.onclick = (e) => {
-      if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || a.href !== location.href) return;
-      e.preventDefault();
-      const scroller = document.body.scrollTop ? document.body : document.scrollingElement;
-      scroller?.scrollTo({
-        top: 0,
-        behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth',
-      });
-    };
-  }
-  a.append(caption);
-  nav.append(a);
-});
-
-// With no-referrer the previous URL is deliberately unavailable. Pass only the
-// tab number between documents, including when Back restores a cached page.
-const originTab = 'onemore.transition.tab';
-window.addEventListener('pageswap', (e) => {
-  if (!e.viewTransition) return;
-  try {
-    sessionStorage.setItem(originTab, String(selected));
-  } catch {
-    /* Motion still works with storage disabled. */
-  }
-});
-window.addEventListener('pagereveal', (e) => {
-  if (!e.viewTransition) return;
-  let previous = -1;
-  try {
-    previous = Number(sessionStorage.getItem(originTab) ?? -1);
-    sessionStorage.removeItem(originTab);
-  } catch {
-    /* Default to the forward transition. */
-  }
-  document.documentElement.classList.toggle('backward', previous > selected);
-  document.documentElement.classList.toggle('same-tab', previous === selected);
-});
-
-const network = explorerLink('address/' + deployment.contractAddress, 'Base Sepolia');
-network.className = 'network';
-network.textContent = 'Base Sepolia';
-network.title = 'View the testnet contract on BaseScan';
-bar.append(brand, nav, network);
-header.append(bar);
-const footer = el('footer', '', 'wrap');
-footer.append(
-  el('span', 'OneMore · Testnet demo'),
-  el('span', 'Fictional applications · No real funds'),
-);
-document.body.prepend(header);
-document.body.append(footer);

@@ -21,7 +21,7 @@
   align-items: center;
   border-radius: 17px;
   box-shadow: var(--shadow);
-  background: white;
+  background: var(--surface);
 }
 .bookmark a {
   font-size: 14px;
@@ -46,7 +46,7 @@
   height: 16px;
 }
 .bookmark :hover {
-  color: var(--violet);
+  color: var(--accent);
 }
 @media (max-width: 760px) {
   .saved {

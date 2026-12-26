@@ -1,13 +1,13 @@
-main:not(.dashboard) {
+main.workspace {
   width: min(92%, 600px);
   margin: auto;
 }
 .home,
-.paper:not(.summary, dialog) {
+.workspace .paper:not(dialog) {
   padding: clamp(22px, 5vw, 42px);
 }
 .home {
-  background: #fff;
+  background: var(--surface);
   border-radius: 28px;
   box-shadow: var(--shadow);
 }
@@ -15,7 +15,7 @@ main:not(.dashboard) {
   font-size: 13px;
   letter-spacing: 0.01em;
   font-weight: 600;
-  color: var(--violet);
+  color: var(--accent);
 }
 .intro,
 .hint,
@@ -73,6 +73,7 @@ dd,
   width: 84px;
   height: 80px;
   background: var(--art) center/contain no-repeat;
+  filter: grayscale(0.9) sepia(0.55) saturate(1.5);
   margin: -12px 0 17px -8px;
 }
 body {
@@ -103,8 +104,8 @@ select,
 textarea {
   font-size: 16px;
   font-weight: 400;
-  border: 1px solid #dedee7;
-  background: #f9f9fb;
+  border: 1px solid var(--line);
+  background: var(--field);
   min-height: 50px;
   padding: 13px 15px;
   border-radius: 15px;
@@ -116,30 +117,31 @@ textarea {
   min-height: 94px;
   resize: vertical;
 }
-.paper button:not(.circle, .text-button),
+.workspace .paper button:not(.circle, .text-button),
 .lookup button {
   width: 100%;
 }
-.paper button.secondary {
-  background: #f0eff6;
-  color: #302c46;
+.workspace .paper button.secondary {
+  background: var(--soft);
+  color: var(--ink);
 }
-.paper button.danger {
+.workspace .paper button.danger {
   background: #b83537;
-}
-.paper button:not(.circle, .text-button):hover {
-  background: #5941d2;
   color: white;
 }
-.paper button.danger:hover {
-  background: #92282a;
+.workspace .paper button:not(.circle, .text-button):hover {
+  background: var(--hover);
+  color: var(--action-text);
+}
+.workspace .paper button.danger:hover {
+  background: var(--danger);
 }
 .hint a,
 .link-out,
 #refs a,
 .decisions a,
 .back {
-  color: var(--violet);
+  color: var(--accent);
   font-weight: 550;
   overflow-wrap: anywhere;
 }
@@ -186,7 +188,7 @@ textarea {
 }
 .share {
   background: var(--soft);
-  color: #4e35b8;
+  color: var(--accent);
   gap: 4px;
 }
 .share strong {
@@ -266,7 +268,7 @@ details[open] {
 #decision.paper,
 #details {
   padding: 2px clamp(21px, 4vw, 34px);
-  background: white;
+  background: var(--surface);
   border-radius: 22px;
   margin-top: 16px;
   box-shadow: var(--shadow);
@@ -329,7 +331,7 @@ details[open] {
 }
 .steps .now {
   font-weight: 650;
-  color: var(--violet);
+  color: var(--accent);
 }
 @media (max-width: 480px) {
   .facts,
@@ -368,7 +370,7 @@ details[open] {
 .actions > * {
   font-size: 14px;
   font-weight: 550;
-  color: #5a3ac8;
+  color: var(--accent);
   border-radius: 14px;
   background: var(--soft);
   padding: 12px 15px;
@@ -383,12 +385,12 @@ details[open] {
   margin-top: 16px;
 }
 #share > * {
-  background: #eae6fb;
+  background: var(--soft);
 }
 .actions > *:hover,
 .samples a:hover,
 .paper button.text-button:hover {
-  background: #ded6ff;
+  background: var(--well);
   text-decoration: none;
 }
 @media (max-width: 400px) {
@@ -403,8 +405,8 @@ details[open] {
   font-size: 14px;
 }
 #save[aria-pressed='true'] {
-  background: #ede8ff;
-  color: #5233bb;
+  background: var(--soft);
+  color: var(--accent);
 }
 #code .qr {
   margin-top: 12px;
@@ -421,14 +423,14 @@ details[open] {
   justify-content: center;
   gap: 10px;
   cursor: pointer;
-  color: #504d60;
+  color: var(--secondary);
   font-weight: 500;
   font-size: 14px;
   margin: 12px 0 -8px;
   min-height: 44px;
 }
 #watch {
-  accent-color: var(--violet);
+  accent-color: var(--accent);
   width: 19px;
   height: 19px;
   min-height: 0;

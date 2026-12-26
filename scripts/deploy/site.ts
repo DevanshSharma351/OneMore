@@ -24,11 +24,12 @@ const deployment = deploymentSchema.parse(readPublicRecord(target.deploymentFile
 
 const hash = (data: Uint8Array) => createHash('sha256').update(data).digest('hex');
 const dist = resolve('apps/onemore/dist');
-const files = readdirSync(dist, { recursive: true, encoding: 'utf8' }).filter((file) =>
-  /\.(html|js|css|svg)$/.test(file),
+const files = readdirSync(dist, { recursive: true, encoding: 'utf8' }).filter(
+  (file) => file === 'THIRD-PARTY.txt' || /\.(html|js|css|svg)$/.test(file),
 );
 for (const page of [
   'index.html',
+  'overview/index.html',
   'check/index.html',
   'wallet/index.html',
   'receipt/index.html',

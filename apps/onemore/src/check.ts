@@ -1,8 +1,6 @@
 /** One-fact check. The verifier asks, the student signs one answer, this device checks it.
  * The answer travels in the URL fragment, which browsers never send to the host.
  */
-import './shell.ts';
-import './forms.css';
 import type { Hex } from 'viem';
 import { FUNDS, type FactPresentation, type PresentationRequest } from '@onemore/shared/protocol';
 import { createRequest, FAILURES, verifyFact } from '@onemore/credentials';
@@ -13,343 +11,375 @@ import { parseReceiptLink } from '@onemore/shared/reader';
 import { rounds, roundLabel } from './rounds.ts';
 import { deployment } from './config.ts';
 
-const view = document.querySelector<HTMLElement>('#view')!;
-const chain = pinnedClient(deployment);
-const readRegistration = registrationReader(deployment);
-const now = () => BigInt(Math.floor(Date.now() / 1000));
+import type { PageContext } from './router.ts';
 
-// --- Requests this device issued. Only public values; nothing private is stored. ---
-type Pending = { roundId: Hex; fund: number; audience: string; challenge: Hex; expiresAt: string };
-const PENDING = 'onemore.verifier.pending';
-const USED = 'onemore.verifier.used';
-const load = <T>(key: string): T[] => {
-  try {
-    return JSON.parse(localStorage.getItem(key) ?? '[]') as T[];
-  } catch {
-    return [];
-  }
-};
-const save = (key: string, items: unknown[]) => localStorage.setItem(key, JSON.stringify(items));
-const pending = () => load<Pending>(PENDING).filter((p) => BigInt(p.expiresAt) > now());
-const used = () => new Set(load<string>(USED).map((c) => c.toLowerCase()));
-// Recheck under one origin-wide lock after async signature recovery. Two tabs
-// can both pass the earlier check, but only one may consume the pending request.
-async function consume(challenge: Hex) {
-  return navigator.locks.request('onemore.verifier.requests', () => {
-    const key = challenge.toLowerCase();
-    if (used().has(key) || !pending().some((p) => p.challenge.toLowerCase() === key)) return false;
-    save(USED, [...used(), challenge.toLowerCase()].slice(-200));
-    save(
-      PENDING,
-      pending().filter((p) => p.challenge.toLowerCase() !== challenge.toLowerCase()),
-    );
-    return true;
-  });
-}
+// Resume only the public question issued in this tab, never an answer or kit.
+let activeQuestion: { request: PresentationRequest; roundId: Hex; fund: number } | undefined;
 
-function fail(title: string, message: string) {
-  view.replaceChildren(
-    el('p', 'One-fact check', 'eyebrow'),
-    el('h1', title),
-    el('p', message, 'notice bad'),
-  );
-}
+export function mount(root: HTMLElement, context: PageContext) {
+  const view = el('section', '', 'paper');
+  view.id = 'view';
+  const back = el('a', '← Start over', 'back');
+  back.href = '/check/';
+  back.onclick = () => {
+    activeQuestion = undefined;
+  };
+  root.append(back, view);
+  const chain = pinnedClient(deployment);
+  const readRegistration = registrationReader(deployment);
+  const now = () => BigInt(Math.floor(Date.now() / 1000));
 
-// --- Step 1: the verifier chooses what to ask. ---
-function askForm(prefill?: { roundId?: string | null; fund?: number }) {
-  if (!navigator.locks)
-    return fail(
-      'Secure browser required',
-      'Open the HTTPS verifier in a browser with Web Locks to prevent a repeat check.',
-    );
-  const form = el('form', '', 'stack');
-  const round = el('input');
-  round.name = 'round';
-  round.required = true;
-  round.placeholder = 'Paste a receipt link or round ID';
-  round.autocomplete = 'off';
-  round.oninput = () => round.setCustomValidity('');
-  const choices = el('div', '', 'round-options');
-  rounds.forEach((sample, index) => {
-    const choice = el('button', roundLabel(index), 'text-button');
-    choice.type = 'button';
-    choice.onclick = () => {
-      round.value = sample.roundId;
-      round.setCustomValidity('');
-      round.focus();
-    };
-    choices.append(choice);
-  });
-  round.value = prefill?.roundId ?? '';
-  const fund = el('select');
-  FUNDS.forEach((name, i) => fund.append(new Option(name, String(i))));
-  fund.value = String(prefill?.fund ?? 0);
-  const field = el('label', 'Receipt or round ID');
-  field.append(round);
-  const fundLabel = el('label', 'Ask whether the student qualifies for');
-  fundLabel.append(fund);
-  const go = el('button', 'Create request');
-  go.type = 'submit';
-  form.append(field);
-  if (rounds.length) form.append(choices);
-  form.append(fundLabel, go);
-  view.replaceChildren(
-    el('p', 'One-fact check', 'eyebrow'),
-    el('h1', 'Verify eligibility'),
-    el(
-      'p',
-      'Choose one waiver to ask about. The student reviews the request and shares a signed yes or no.',
-      'intro',
-    ),
-    form,
-  );
-  form.onsubmit = async (e) => {
-    e.preventDefault();
-    let roundId: Hex;
-    const input = round.value.trim();
+  // --- Requests this device issued. Only public values; nothing private is stored. ---
+  type Pending = {
+    roundId: Hex;
+    fund: number;
+    audience: string;
+    challenge: Hex;
+    expiresAt: string;
+  };
+  const PENDING = 'onemore.verifier.pending';
+  const USED = 'onemore.verifier.used';
+  const load = <T>(key: string): T[] => {
     try {
-      roundId = /^0x[0-9a-f]{64}$/i.test(input)
-        ? (input.toLowerCase() as Hex)
-        : parseReceiptLink(new URL(input)).roundId;
+      return JSON.parse(localStorage.getItem(key) ?? '[]') as T[];
     } catch {
-      round.setCustomValidity('Use a OneMore receipt link or a 32-byte round ID.');
-      round.reportValidity();
-      return;
+      return [];
     }
-    go.disabled = true;
-    go.textContent = 'Checking the round…';
+  };
+  const save = (key: string, items: unknown[]) => localStorage.setItem(key, JSON.stringify(items));
+  const pending = () => load<Pending>(PENDING).filter((p) => BigInt(p.expiresAt) > now());
+  const used = () => new Set(load<string>(USED).map((c) => c.toLowerCase()));
+  // Recheck under one origin-wide lock after async signature recovery. Two tabs
+  // can both pass the earlier check, but only one may consume the pending request.
+  async function consume(challenge: Hex) {
+    return navigator.locks.request('onemore.verifier.requests', () => {
+      const key = challenge.toLowerCase();
+      if (used().has(key) || !pending().some((p) => p.challenge.toLowerCase() === key))
+        return false;
+      save(USED, [...used(), challenge.toLowerCase()].slice(-200));
+      save(
+        PENDING,
+        pending().filter((p) => p.challenge.toLowerCase() !== challenge.toLowerCase()),
+      );
+      return true;
+    });
+  }
 
-    const selectedFund = Number(fund.value);
-    try {
-      const anchor = await chain.trustAnchor(roundId);
-      if (!anchor) {
-        go.disabled = false;
-        go.textContent = 'Create request';
-        round.setCustomValidity('No such round on this contract.');
+  function fail(title: string, message: string) {
+    view.replaceChildren(
+      el('p', 'One-fact check', 'eyebrow'),
+      el('h1', title),
+      el('p', message, 'notice bad'),
+    );
+  }
+
+  // --- Step 1: the verifier chooses what to ask. ---
+  function askForm(prefill?: { roundId?: string | null; fund?: number }) {
+    if (!navigator.locks)
+      return fail(
+        'Secure browser required',
+        'Open the HTTPS verifier in a browser with Web Locks to prevent a repeat check.',
+      );
+    const form = el('form', '', 'stack');
+    const round = el('input');
+    round.name = 'round';
+    round.required = true;
+    round.placeholder = 'Paste a receipt link or round ID';
+    round.autocomplete = 'off';
+    round.oninput = () => round.setCustomValidity('');
+    const choices = el('div', '', 'round-options');
+    rounds.forEach((sample, index) => {
+      const choice = el('button', roundLabel(index), 'text-button');
+      choice.type = 'button';
+      choice.onclick = () => {
+        round.value = sample.roundId;
+        round.setCustomValidity('');
+        round.focus();
+      };
+      choices.append(choice);
+    });
+    round.value = prefill?.roundId ?? '';
+    const fund = el('select');
+    FUNDS.forEach((name, i) => fund.append(new Option(name, String(i))));
+    fund.value = String(prefill?.fund ?? 0);
+    const field = el('label', 'Receipt or round ID');
+    field.append(round);
+    const fundLabel = el('label', 'Ask whether the student qualifies for');
+    fundLabel.append(fund);
+    const go = el('button', 'Create request');
+    go.type = 'submit';
+    form.append(field);
+    if (rounds.length) form.append(choices);
+    form.append(fundLabel, go);
+    view.replaceChildren(
+      el('p', 'One-fact check', 'eyebrow'),
+      el('h1', 'Verify eligibility'),
+      el(
+        'p',
+        'Choose one waiver to ask about. The student reviews the request and shares a signed yes or no.',
+        'intro',
+      ),
+      form,
+    );
+    form.onsubmit = async (e) => {
+      e.preventDefault();
+      let roundId: Hex;
+      const input = round.value.trim();
+      try {
+        roundId = /^0x[0-9a-f]{64}$/i.test(input)
+          ? (input.toLowerCase() as Hex)
+          : parseReceiptLink(new URL(input)).roundId;
+      } catch {
+        round.setCustomValidity('Use a OneMore receipt link or a 32-byte round ID.');
         round.reportValidity();
-        round.oninput = () => round.setCustomValidity('');
         return;
       }
-      const request = createRequest(location.origin, now(), 300n);
-      await navigator.locks.request('onemore.verifier.requests', () =>
-        save(PENDING, [
-          ...pending(),
-          {
-            roundId,
-            fund: selectedFund,
-            audience: request.audience,
-            challenge: request.challenge,
-            expiresAt: request.expiresAt.toString(),
-          },
-        ]),
-      );
-      showRequest(request, roundId, selectedFund);
+      go.disabled = true;
+      go.textContent = 'Checking the round…';
+
+      const selectedFund = Number(fund.value);
+      try {
+        const anchor = await chain.trustAnchor(roundId);
+        if (!anchor) {
+          go.disabled = false;
+          go.textContent = 'Create request';
+          round.setCustomValidity('No such round on this contract.');
+          round.reportValidity();
+          round.oninput = () => round.setCustomValidity('');
+          return;
+        }
+        if (context.signal.aborted) return;
+        const request = createRequest(location.origin, now(), 300n);
+        await navigator.locks.request('onemore.verifier.requests', () =>
+          save(PENDING, [
+            ...pending(),
+            {
+              roundId,
+              fund: selectedFund,
+              audience: request.audience,
+              challenge: request.challenge,
+              expiresAt: request.expiresAt.toString(),
+            },
+          ]),
+        );
+        if (context.signal.aborted) return;
+        activeQuestion = { request, roundId, fund: selectedFund };
+        showRequest(request, roundId, selectedFund);
+      } catch {
+        fail(
+          'Unable to verify',
+          'Could not read the round from Base Sepolia. Check the connection and try again.',
+        );
+      }
+    };
+  }
+
+  // --- Step 2: show the request to the student. ---
+  function showRequest(request: PresentationRequest, roundId: Hex, fund: number) {
+    const link = new URL('/present/', location.origin);
+    link.searchParams.set('request', encodeRequest(request));
+    link.searchParams.set('round', roundId);
+    link.searchParams.set('fund', String(fund));
+    const open = el('a', 'Open on this device instead', 'link-out');
+    open.href = link.href;
+    const paste = el('textarea');
+    paste.placeholder = 'Or paste the answer link the student sends back';
+    paste.setAttribute('aria-label', 'Answer link');
+    const check = el('button', 'Check pasted answer', 'secondary');
+    check.onclick = () => {
+      try {
+        const url = new URL(paste.value.trim());
+        if (
+          url.origin !== location.origin ||
+          url.pathname !== location.pathname ||
+          !new URLSearchParams(url.hash.slice(1)).get('p')
+        )
+          throw new Error();
+        context.go(url.href);
+      } catch {
+        paste.setCustomValidity('Paste the full answer link from the student app.');
+        paste.reportValidity();
+        paste.oninput = () => paste.setCustomValidity('');
+      }
+    };
+    const timer = el('span', '', 'phase');
+    timer.setAttribute('role', 'timer');
+    const row = el('div', '', 'label');
+    row.append(el('p', 'One-fact check', 'eyebrow'), timer);
+    const copy = el('button', 'Copy request link', 'secondary');
+    copy.onclick = async () => {
+      try {
+        await navigator.clipboard.writeText(link.href);
+        copy.textContent = 'Link copied';
+      } catch {
+        const input = el('input');
+        input.readOnly = true;
+        input.value = link.href;
+        input.setAttribute('aria-label', 'Copy request link manually');
+        copy.replaceWith(input);
+        input.select();
+      }
+    };
+    let timerId: number | undefined;
+    context.signal.addEventListener('abort', () => window.clearTimeout(timerId), { once: true });
+    function tick() {
+      if (!timer.isConnected) return;
+      const seconds = Number(request.expiresAt - now());
+      if (seconds <= 0) {
+        const restart = el('button', 'Start a new check');
+        restart.onclick = () => askForm({ roundId, fund });
+        view.replaceChildren(
+          el('p', 'One-fact check', 'eyebrow'),
+          el('h1', 'Request expired'),
+          el('p', 'Create a fresh request for ' + fundName(fund) + ' to keep going.', 'intro'),
+          restart,
+        );
+        return;
+      }
+      timer.textContent =
+        Math.floor(seconds / 60) + ':' + String(seconds % 60).padStart(2, '0') + ' left';
+      timerId = window.setTimeout(tick, 1000);
+    }
+
+    view.replaceChildren(
+      row,
+      el('h1', 'Eligible for ' + fundName(fund) + '?'),
+      el('p', 'Ask the student to scan this code or send them the request link.', 'intro'),
+      qr(link.href),
+      copy,
+      open,
+      el(
+        'p',
+        'When the student shows their answer QR, scan it with this device’s camera. It opens here.',
+        'hint',
+      ),
+      paste,
+      check,
+    );
+    tick();
+  }
+
+  // --- Step 3: check the answer locally, anchored to the chain. ---
+  async function checkAnswer(encoded: string) {
+    view.replaceChildren(el('p', 'One-fact check', 'eyebrow'), el('h1', 'Checking…'));
+    let p: FactPresentation;
+    try {
+      p = decodePresentation(encoded);
     } catch {
-      fail(
+      return fail(
+        'Not a valid answer',
+        'The link is damaged or was not made by the OneMore student app.',
+      );
+    }
+    const mine = pending().find(
+      (x) => x.challenge.toLowerCase() === p.request.challenge.toLowerCase(),
+    );
+    if (used().has(p.request.challenge.toLowerCase()))
+      return fail('Already used', FAILURES['challenge-used']);
+    if (!mine)
+      return fail(
+        'Not requested here',
+        'This device did not create that request, or it expired. Start a new check on the device that shows the question.',
+      );
+    let anchor;
+    try {
+      anchor = await chain.trustAnchor(mine.roundId);
+    } catch {
+      return fail(
         'Unable to verify',
-        'Could not read the round from Base Sepolia. Check the connection and try again.',
+        'Could not read the round from Base Sepolia. Check the connection, then scan the answer again.',
       );
     }
-  };
-}
-
-// --- Step 2: show the request to the student. ---
-function showRequest(request: PresentationRequest, roundId: Hex, fund: number) {
-  const link = new URL('/present/', location.origin);
-  link.searchParams.set('request', encodeRequest(request));
-  link.searchParams.set('round', roundId);
-  link.searchParams.set('fund', String(fund));
-  const open = el('a', 'Open on this device instead', 'link-out');
-  open.href = link.href;
-  const paste = el('textarea');
-  paste.placeholder = 'Or paste the answer link the student sends back';
-  paste.setAttribute('aria-label', 'Answer link');
-  const check = el('button', 'Check pasted answer', 'secondary');
-  check.onclick = () => {
-    try {
-      const url = new URL(paste.value.trim());
-      if (
-        url.origin !== location.origin ||
-        url.pathname !== location.pathname ||
-        !new URLSearchParams(url.hash.slice(1)).get('p')
-      )
-        throw new Error();
-      location.hash = url.hash;
-    } catch {
-      paste.setCustomValidity('Paste the full answer link from the student app.');
-      paste.reportValidity();
-      paste.oninput = () => paste.setCustomValidity('');
-    }
-  };
-  const timer = el('span', '', 'phase');
-  timer.setAttribute('role', 'timer');
-  const row = el('div', '', 'label');
-  row.append(el('p', 'One-fact check', 'eyebrow'), timer);
-  const copy = el('button', 'Copy request link', 'secondary');
-  copy.onclick = async () => {
-    try {
-      await navigator.clipboard.writeText(link.href);
-      copy.textContent = 'Link copied';
-    } catch {
-      const input = el('input');
-      input.readOnly = true;
-      input.value = link.href;
-      input.setAttribute('aria-label', 'Copy request link manually');
-      copy.replaceWith(input);
-      input.select();
-    }
-  };
-  function tick() {
-    if (!timer.isConnected) return;
-    const seconds = Number(request.expiresAt - now());
-    if (seconds <= 0) {
-      const restart = el('button', 'Start a new check');
-      restart.onclick = () => askForm({ roundId, fund });
-      view.replaceChildren(
-        el('p', 'One-fact check', 'eyebrow'),
-        el('h1', 'Request expired'),
-        el('p', 'Create a fresh request for ' + fundName(fund) + ' to keep going.', 'intro'),
-        restart,
-      );
-      return;
-    }
-    timer.textContent =
-      Math.floor(seconds / 60) + ':' + String(seconds % 60).padStart(2, '0') + ' left';
-    window.setTimeout(tick, 1000);
-  }
-
-  view.replaceChildren(
-    row,
-    el('h1', 'Eligible for ' + fundName(fund) + '?'),
-    el('p', 'Ask the student to scan this code or send them the request link.', 'intro'),
-    qr(link.href),
-    copy,
-    open,
-    el(
-      'p',
-      'When the student shows their answer QR, scan it with this device’s camera. It opens here.',
-      'hint',
-    ),
-    paste,
-    check,
-  );
-  tick();
-}
-
-// --- Step 3: check the answer locally, anchored to the chain. ---
-async function checkAnswer(encoded: string) {
-  // Remove the private opening from the address bar and history right away.
-  history.replaceState(null, '', location.pathname);
-  view.replaceChildren(el('p', 'One-fact check', 'eyebrow'), el('h1', 'Checking…'));
-  let p: FactPresentation;
-  try {
-    p = decodePresentation(encoded);
-  } catch {
-    return fail(
-      'Not a valid answer',
-      'The link is damaged or was not made by the OneMore student app.',
-    );
-  }
-  const mine = pending().find(
-    (x) => x.challenge.toLowerCase() === p.request.challenge.toLowerCase(),
-  );
-  if (used().has(p.request.challenge.toLowerCase()))
-    return fail('Already used', FAILURES['challenge-used']);
-  if (!mine)
-    return fail(
-      'Not requested here',
-      'This device did not create that request, or it expired. Start a new check on the device that shows the question.',
-    );
-  let anchor;
-  try {
-    anchor = await chain.trustAnchor(mine.roundId);
-  } catch {
-    return fail(
-      'Unable to verify',
-      'Could not read the round from Base Sepolia. Check the connection, then scan the answer again.',
-    );
-  }
-  if (!anchor) return fail('Unable to verify', 'The round is not on this contract.');
-  const result = await verifyFact(p, {
-    trust: anchor,
-    request: {
-      audience: mine.audience,
-      challenge: mine.challenge,
-      expiresAt: BigInt(mine.expiresAt),
-    },
-    now: now(),
-    expectedFund: mine.fund,
-    isUsed: (c) => used().has(c.toLowerCase()),
-  });
-  if (!result.ok) return fail('Answer rejected', FAILURES[result.reason]);
-  try {
-    if (!(await consume(p.request.challenge)))
-      return fail('Request closed', 'This request was already used or has expired.');
-  } catch {
-    return fail(
-      'Unable to verify',
-      'Use a browser with site storage enabled and start a new request.',
-    );
-  }
-
-  // The fact can be valid before registration. Report the two checks separately.
-  const registration = el('p', 'Checking the registered credential…', 'notice');
-  registration.setAttribute('role', 'status');
-  const answer = el('div', '', 'share');
-  answer.append(
-    el('span', fundName(result.fund), 'eyebrow'),
-    el('strong', result.eligible ? 'Eligible' : 'Not eligible'),
-  );
-  const contract = el('p', '', 'hint');
-  contract.append(
-    explorerLink('address/' + deployment.contractAddress, 'Issuer pinned by this round’s contract'),
-  );
-  view.replaceChildren(
-    el('p', 'One-fact check', 'eyebrow'),
-    el('h1', 'Answer verified'),
-    answer,
-    facts([
-      ['Priority rank', result.rank + ' of 5'],
-
-      ['Holder wallet', short(result.holder)],
-      ['Issuer', short(anchor.issuer)],
-      [
-        'Credential valid until',
-        new Date(Number(result.credentialExpiresAt) * 1000).toLocaleDateString(),
-      ],
-    ]),
-    registration,
-    el(
-      'p',
-      'This proof opened one answer. Registration may have already made other answers public.',
-      'hint',
-    ),
-    contract,
-  );
-  try {
-    const record = await readRegistration({
-      roundId: result.roundId,
-      applicationId: result.applicationId,
+    if (!anchor) return fail('Unable to verify', 'The round is not on this contract.');
+    const result = await verifyFact(p, {
+      trust: anchor,
+      request: {
+        audience: mine.audience,
+        challenge: mine.challenge,
+        expiresAt: BigInt(mine.expiresAt),
+      },
+      now: now(),
+      expectedFund: mine.fund,
+      isUsed: (c) => used().has(c.toLowerCase()),
     });
-    if (record?.credentialDigest === result.credentialDigest) {
-      registration.className = 'notice ok';
-      registration.textContent = 'This exact credential was registered on Base Sepolia.';
-    } else {
-      registration.className = 'notice bad';
-      registration.textContent = record
-        ? 'A different credential is registered for this application.'
-        : 'This application has no registration yet.';
+    if (!result.ok) return fail('Answer rejected', FAILURES[result.reason]);
+    try {
+      if (!(await consume(p.request.challenge)))
+        return fail('Request closed', 'This request was already used or has expired.');
+    } catch {
+      return fail(
+        'Unable to verify',
+        'Use a browser with site storage enabled and start a new request.',
+      );
     }
-  } catch {
-    registration.textContent = 'Signature verified. Registration history is unavailable.';
-  }
-}
 
-const fragment = new URLSearchParams(location.hash.slice(1));
-const answer = fragment.get('p');
-if (answer) void checkAnswer(answer);
-else askForm({ roundId: new URLSearchParams(location.search).get('round') });
-window.addEventListener('hashchange', () => {
-  const p = new URLSearchParams(location.hash.slice(1)).get('p');
-  if (p) void checkAnswer(p);
-});
+    // The fact can be valid before registration. Report the two checks separately.
+    const registration = el('p', 'Checking the registered credential…', 'notice');
+    registration.setAttribute('role', 'status');
+    const answer = el('div', '', 'share');
+    answer.append(
+      el('span', fundName(result.fund), 'eyebrow'),
+      el('strong', result.eligible ? 'Eligible' : 'Not eligible'),
+    );
+    const contract = el('p', '', 'hint');
+    contract.append(
+      explorerLink(
+        'address/' + deployment.contractAddress,
+        'Issuer pinned by this round’s contract',
+      ),
+    );
+    view.replaceChildren(
+      el('p', 'One-fact check', 'eyebrow'),
+      el('h1', 'Answer verified'),
+      answer,
+      facts([
+        ['Priority rank', String(result.rank)],
+
+        ['Holder wallet', short(result.holder)],
+        ['Issuer', short(anchor.issuer)],
+        [
+          'Credential valid until',
+          new Date(Number(result.credentialExpiresAt) * 1000).toLocaleDateString(),
+        ],
+      ]),
+      registration,
+      el(
+        'p',
+        'This proof opened one answer. Registration may have already made other answers public.',
+        'hint',
+      ),
+      contract,
+    );
+    try {
+      const record = await readRegistration({
+        roundId: result.roundId,
+        applicationId: result.applicationId,
+      });
+      if (record?.credentialDigest === result.credentialDigest) {
+        registration.className = 'notice ok';
+        registration.textContent = 'This exact credential was registered on Base Sepolia.';
+      } else {
+        registration.className = 'notice bad';
+        registration.textContent = record
+          ? 'A different credential is registered for this application.'
+          : 'This application has no registration yet.';
+      }
+    } catch {
+      registration.textContent = 'Signature verified. Registration history is unavailable.';
+    }
+  }
+
+  const answer = new URLSearchParams(context.url.hash.slice(1)).get('p');
+  const question = activeQuestion;
+  const roundId = context.url.searchParams.get('round');
+  if (answer) void checkAnswer(answer);
+  else if (
+    !roundId &&
+    question &&
+    question.request.expiresAt > now() &&
+    pending().some((p) => p.challenge === question.request.challenge) &&
+    !used().has(question.request.challenge.toLowerCase())
+  ) {
+    showRequest(question.request, question.roundId, question.fund);
+  } else askForm({ roundId });
+}

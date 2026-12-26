@@ -1,6 +1,8 @@
 /** Plain-language labels shared by the student app and the verifier. DOM helpers only. */
+import type { DecisionReport } from '@onemore/shared/reader';
 import qrcode from 'qrcode-generator';
 import {
+  BENEFIT_INR,
   FUNDS,
   NO_FUND,
   Phase,
@@ -35,22 +37,49 @@ export function statusLabel(code: number, fund: number): string {
   }
 }
 
+type Shortage = NonNullable<DecisionReport['current']['shortages'][number]>;
+export function explainShortage({ ranks, available, excluded }: Shortage): string {
+  const group = (ranks.length === 1 ? 'Rank ' : 'Ranks ') + ranks.join(', ');
+  if (!available.length)
+    return (
+      group +
+      ' cannot receive a waiver. The public record rules out every fund for ' +
+      (ranks.length === 1 ? 'this student.' : 'these students.')
+    );
+  if (!excluded.length)
+    return group + ' compete for ' + available.length + ' waivers. Higher ranks have priority.';
+  return (
+    group +
+    ' can use at most ' +
+    available.length +
+    (available.length === 1 ? ' waiver.' : ' waivers.') +
+    ' The public record rules out ' +
+    new Intl.ListFormat('en').format(excluded) +
+    ' for all of them.'
+  );
+}
+
+const waiverValue = '₹' + BENEFIT_INR.toLocaleString('en-IN');
 export function explanation(r: Receipt): string {
   if (r.reason === Reason.Shortage) {
     return r.phase === Phase.Final
-      ? 'The applicants ranked ahead of you, together with you, can use fewer waivers than there are people. The final list keeps you on the waitlist.'
-      : 'You and the applicants ahead of you can use fewer waivers than there are people. If someone leaves, this receipt will show whether a place opens for you.';
+      ? 'All funds available to this application are either assigned to higher ranks or unavailable under the eligibility rules. This round is final.'
+      : 'No eligible fund is available at this rank. Open the receipt comparison to see which departures could change the result.';
   }
   if (r.reason === Reason.Promoted)
-    return 'A recipient withdrew. You moved off the waitlist and now have a ₹25,000 tuition waiver.';
+    return (
+      'A recipient withdrew. You moved off the waitlist and now have a ' +
+      waiverValue +
+      ' tuition waiver.'
+    );
   if (r.reason === Reason.Reassigned)
-    return 'Your funding source changed. Your ₹25,000 tuition waiver stays the same.';
+    return 'Your funding source changed. Your ' + waiverValue + ' tuition waiver stays the same.';
   if (r.currentStatus === Status.Withdrawn) return 'Your withdrawal is confirmed.';
   if (r.currentStatus === Status.Included)
     return 'Your application is registered. Offers have not opened yet.';
   if (r.currentStatus === Status.Waitlisted)
     return 'No waiver is available to you under the current priority order.';
-  return 'Your tuition waiver is worth ₹25,000.';
+  return 'Your tuition waiver is worth ' + waiverValue + '.';
 }
 
 export function el<K extends keyof HTMLElementTagNameMap>(
