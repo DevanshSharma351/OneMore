@@ -1,6 +1,6 @@
 # OneMore | Team status
 
-**26 December 2026 · Release checks · Work from [main](https://github.com/DevanshSharma351/OneMore/tree/main)**
+**26 December 2026 · Live on Cloudflare · Work from [main](https://github.com/DevanshSharma351/OneMore/tree/main)**
 
 Use `git fetch origin` and branch from `origin/main`. Both developers update this file at each handoff, after a deployment and when a blocker changes. Record the commit, test or public transaction and the next owner. Keep keys, kits, private inputs and unpublished recordings out of Git.
 
@@ -10,13 +10,15 @@ Use `git fetch origin` and branch from `origin/main`. Both developers update thi
 
 **Deadline 26 December 2026 at 11:59 pm IST.** Submit the existing Base Sepolia address in the review. Account access, submission and pitch attendance remain team actions.
 
-## In progress · deployment and rehearsal
+## In progress · rehearsal
 
-- A · Recheck tab motion, the appearance switch, QR capture and native sharing on a physical phone after HTTPS hosting.
-- B · The [unified app](apps/onemore) runs at [localhost:5173](http://localhost:5173). Use [the single-site hosting guide](docs/HOSTING.md). The two legacy Workers still serve a separate test contract. The unified release has not yet been uploaded.
-- Both · Agree on the final HTTPS origin before creating private proof requests. Kits are scoped to browser origin and contract. Reimport a matching fictional kit if the origin changes.
+- A · Recheck QR capture and native sharing on a physical phone. Use [the live app](https://onemore.sharmadevansh7860.workers.dev/) for both devices. A kit saved on localhost stays there.
+- B · Use the [release guide](docs/HOSTING.md) for future updates. Keep **Demo round 01** and **Demo round 02** read-only for judges. The legacy Workers use a different contract.
 
 ## Done
+
+- **26 Dec · Public release** — Deployed `881c17d` with B’s `c955c23` and `47aecef` to [Cloudflare](https://onemore.sharmadevansh7860.workers.dev/). All six pages, response policy checks and public assets matched the local build. Signed-out Chrome verified a sample registration. Both rounds reported zero exits at blocks 76810230 and 76810241.
+- **26 Dec · Release tests** — 43 unit, 38 Solidity and 12 integration checks passed. Chrome covered all five preview outcomes at eight widths, QR rendering, saved receipts, offline errors, keyboard themes and interrupted navigation. Isolated tests covered wrong-browser answer recovery, cancellation, concurrent replay and local withdrawals for ranks 3 and 5. No public writes.
 
 - **26 Dec · PS-04** — `6de9819` added a local signed proof, changed-answer and replay checks, and a public registration inspector. Verify now binds receipt requests to both identifiers. Wallet selection and removal use both IDs. The guide covers eight tasks.
 - **26 Dec · Regression checks** — `9a7820c` adds Chrome checks with external traffic blocked and opt-in Base Sepolia reads. Both passed. Mainnet configurations were rejected. The exhaustive run agreed on 5,055,773 lists. Verified the original deployment and both samples at blocks 76687755 and 76687765. No new public transactions.
@@ -39,7 +41,6 @@ Use `git fetch origin` and branch from `origin/main`. Both developers update thi
 
 ## Remaining before submission
 
-- [ ] B · Publish only `apps/onemore/dist/`. Run `npm run verify:site -- https://your-host.example` with the real origin. Check a receipt while signed out.
 - [ ] Both · Rehearse the [five-minute pitch](docs/REHEARSAL.md) on a phone. If demonstrating an actual exit, use separate fresh test rounds with matching kits, verified deadlines and faucet gas. Keep the recorded public samples read-only. A new deployment is optional.
 - [ ] B · Check the public file links in the submission form, keep backup copies and confirm the emailed pitch slot.
 - [ ] A · Confirm team details and Round 2 access, submit after both sign off and save confirmation. The team target is 6 pm IST.

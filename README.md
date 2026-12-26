@@ -2,7 +2,7 @@
 
 **A student can prove one eligibility fact and check a tuition waiver decision after the college portal closes.**
 
-[Watch the 1:45 demo](https://raw.githubusercontent.com/DevanshSharma351/OneMore/main/docs/submission/OneMore.mp4) · [Download six slides](https://raw.githubusercontent.com/DevanshSharma351/OneMore/main/docs/submission/OneMore.pptx) · [Inspect the contract](https://sepolia.basescan.org/address/0xCd83794f9d4B8a9Df746ad8dD68e240D7F6B6E7B) · [Run locally](#run-locally)
+**[Open OneMore](https://onemore.sharmadevansh7860.workers.dev/)** · [Watch the 1:45 demo](https://raw.githubusercontent.com/DevanshSharma351/OneMore/main/docs/submission/OneMore.mp4) · [Download six slides](https://raw.githubusercontent.com/DevanshSharma351/OneMore/main/docs/submission/OneMore.pptx) · [Inspect the contract](https://sepolia.basescan.org/address/0xCd83794f9d4B8a9Df746ad8dD68e240D7F6B6E7B) · [Run locally](#run-locally)
 
 ![OneMore in dark mode with the proof and receipt entry points](docs/media/one-more.png)
 
@@ -11,6 +11,21 @@
 An aid officer needs to know whether a student qualifies for a hostel waiver. A complete application file reveals more than the officer needs. OneMore lets the student answer that question with a signed yes or no. If a place opens up, the same receipt shows who qualifies and how the allocation changed.
 
 > **Testnet only.** All students and institutions are fictional. Rupee amounts describe tuition waivers in the example. The contract holds no money, issues no tokens and moves no assets. Never import real student data or a personal wallet key.
+
+## Try the proof, then check the public record
+
+1. **[Try a proof](https://onemore.sharmadevansh7860.workers.dev/wallet/?demo=1)** and choose Hostel. Temporary issuer and holder accounts in your browser sign a fictional credential and one answer. Expand **Inspect the signed message** to find four commitments and just one answer with its salt.
+2. **Change the answer**, then **Reuse the proof**. The first check catches an answer that no longer matches its commitment. The second catches an already used request. This demonstration stays in the tab.
+3. **[Inspect a Base Sepolia receipt](https://onemore.sharmadevansh7860.workers.dev/receipt/?roundId=0xec65dbfb2c1b6abfdd1d1b35bbaab915603eee76e2f56e03706e7d23637a5d3a&applicationId=0x8c27e285871a77fa9a1786ac33231afa9d82a67be393254bf1cf6ef6945679eb)** to open a separate application that exists on the public testnet. Expand **What did I publish?** to verify the original issuer signature, the holder’s consent and the published answers against the registration transaction. This step needs an internet connection.
+4. **Explore round** and select **Rank 3**, then **Rank 5**. Compare the results below. The explorer reads approved lists from the contract. Only an offered student can trigger their own withdrawal.
+
+<p align="center">
+  <img src="docs/media/phone-home.png" width="31%" alt="Mobile home in light mode">
+  <img src="docs/media/phone-proof.png" width="31%" alt="Choose one answer and review what will be omitted">
+  <img src="docs/media/phone-result.png" width="31%" alt="Verify the proof and try a replay">
+</p>
+
+[Inspect the desktop disclosure screen](docs/media/question.png)
 
 ## Run locally
 
@@ -24,21 +39,6 @@ npm run dev
 ```
 
 Open [OneMore](http://localhost:5173/). **How it works** opens the guide for the current screen.
-
-### Try the proof, then check the public record
-
-1. **[Try a proof](http://localhost:5173/wallet/?demo=1)** and choose Hostel. Temporary issuer and holder accounts in your browser sign a fictional credential and one answer. Expand **Inspect the signed message** to find four commitments and just one answer with its salt.
-2. **Change the answer**, then **Reuse the proof**. The first check catches an answer that no longer matches its commitment. The second catches an already used request. This demonstration stays in the tab.
-3. **Inspect a Base Sepolia receipt** to open a separate application that exists on the public testnet. Expand **What did I publish?** to verify the original issuer signature, the holder’s consent and the published answers against the registration transaction. This step needs an internet connection.
-4. **Explore round** and select **Rank 3**, then **Rank 5**. Compare the results below. The explorer reads approved lists from the contract. Only an offered student can trigger their own withdrawal.
-
-<p align="center">
-  <img src="docs/media/phone-home.png" width="31%" alt="Mobile home in light mode">
-  <img src="docs/media/phone-proof.png" width="31%" alt="Choose one answer and review what will be omitted">
-  <img src="docs/media/phone-result.png" width="31%" alt="Verify the proof and try a replay">
-</p>
-
-[Inspect the desktop disclosure screen](docs/media/question.png)
 
 ## What the student reveals
 
@@ -67,7 +67,7 @@ If only the vacant Hostel place were offered to rank 4, the student would still 
 
 ![Preview showing how rank 4 enters the approved list without increasing the budget](docs/media/reallocation.png)
 
-The deployed protocol supports five applicants, four fixed funds and one final withdrawal. [Practice](http://localhost:5173/overview/?practice=1) lets you model 1–16 students and 1–8 funds locally, change the common amount and edit eligibility. It creates no public records.
+The deployed protocol supports five applicants, four fixed funds and one final withdrawal. [Practice](https://onemore.sharmadevansh7860.workers.dev/overview/?practice=1) lets you model 1–16 students and 1–8 funds locally, change the common amount and edit eligibility. It creates no public records.
 
 ## Why the contract matters
 

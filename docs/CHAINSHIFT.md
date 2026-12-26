@@ -9,6 +9,7 @@ The [official event page](https://hack4hack.com/hackathons/chainshift-2026-web3-
 | Field             | Value                                                                                                                           |
 | ----------------- | ------------------------------------------------------------------------------------------------------------------------------- |
 | Public repository | [DevanshSharma351/OneMore](https://github.com/DevanshSharma351/OneMore)                                                         |
+| Live application  | [OneMore on Cloudflare](https://onemore.sharmadevansh7860.workers.dev/)                                                         |
 | Network           | Base Sepolia, chain 84532                                                                                                       |
 | Contract          | [`0xCd83794f9d4B8a9Df746ad8dD68e240D7F6B6E7B`](https://sepolia.basescan.org/address/0xCd83794f9d4B8a9Df746ad8dD68e240D7F6B6E7B) |
 | Demo              | [1 minute 45 seconds, captioned MP4](submission/OneMore.mp4)                                                                    |

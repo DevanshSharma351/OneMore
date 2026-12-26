@@ -2,6 +2,10 @@
 
 One Vite workspace, one static directory and one HTTPS origin serve the entire application. No backend, peer URL, upload token or student key is needed to build it.
 
+## Public release
+
+[OneMore](https://onemore.sharmadevansh7860.workers.dev/) runs as a static Cloudflare Worker named `onemore`. The build uses the existing Base Sepolia development contract `0xCd83794f9d4B8a9Df746ad8dD68e240D7F6B6E7B`. Keep [Demo round 01](https://onemore.sharmadevansh7860.workers.dev/receipt/?roundId=0xec65dbfb2c1b6abfdd1d1b35bbaab915603eee76e2f56e03706e7d23637a5d3a&applicationId=0x8c27e285871a77fa9a1786ac33231afa9d82a67be393254bf1cf6ef6945679eb) and [Demo round 02](https://onemore.sharmadevansh7860.workers.dev/receipt/?roundId=0x280f9a57bc0513bd189bd0f535f7cd6e1898287eb94a2d8d2df06b309aae402e&applicationId=0x549c7377df66159a3faddad5039c8ea783cf26109a95c64e6b0e4475098f4ed2) open for judges. Use local Anvil rounds for withdrawal tests.
+
 ## Run locally
 
 Use Node 24 and npm 10 or newer. From the repository root, run the following.
@@ -26,7 +30,7 @@ Open [localhost:5173](http://localhost:5173). The dev server binds to loopback. 
 
 ```sh
 npm run check
-npm run build:app
+ONEMORE_ORIGIN=https://onemore.sharmadevansh7860.workers.dev npm run build:app
 npm run preview
 ```
 
@@ -36,13 +40,14 @@ The check suite requires Foundry. Preview uses port 4173 and applies the release
 
 Upload **only the contents of `apps/onemore/dist/`** to the root of a static HTTPS host supporting `_headers`. Include all subdirectories, icons, the headers file and `THIRD-PARTY.txt` with [component notices](../apps/onemore/src/third-party/README.md). Preserve directory indexes. A catch-all rewrite to the homepage would break the other pages. Do not upload the repository, local kits, or the retired two-site archives.
 
-Use the same checkout, release files and deployment setting to compare the live host with your build. Replace the example origin.
+For an update, open **Workers & Pages → onemore → New deployment** in the Cloudflare account for this subdomain. Choose the built folder and confirm that `index.html` and `_headers` appear at its root. After deployment, run these commands against the same build. The second command uses an isolated Chrome session and reads Base Sepolia without submitting a transaction.
 
 ```sh
-npm run verify:site -- https://onemore.example
+npm run verify:site -- https://onemore.sharmadevansh7860.workers.dev
+node scripts/test/browser.ts --site https://onemore.sharmadevansh7860.workers.dev --live
 ```
 
-This reads the public pages, verifies the contract tag and response headers, and compares the HTML, JavaScript, CSS, SVG and third-party notice bytes to the local build. An edge rewrite can cause a mismatch. Investigate the named file before using the site in the demo.
+The first command reads the public pages, verifies the contract tag and response headers, and compares the HTML, JavaScript, CSS, SVG and third-party notice bytes to the local build. An edge rewrite can cause a mismatch. Investigate the named file before using the site in the demo.
 
 ## Handoff checks
 
