@@ -6,10 +6,11 @@ import { FUNDS, type FactPresentation, type PresentationRequest } from '@onemore
 import { createRequest, FAILURES, verifyFact } from '@onemore/credentials';
 import { decodePresentation, encodeRequest } from '@onemore/credentials/codec';
 import { pinnedClient, registrationReader } from '@onemore/ui/chain';
-import { el, explorerLink, facts, fundName, qr, short } from '@onemore/ui/labels';
+import { dateText, el, explorerLink, facts, fundName, qr, short } from '@onemore/ui/labels';
 import { parseReceiptLink, receiptLink } from '@onemore/shared/reader';
 import { rounds, roundLabel } from './rounds.ts';
 import { deployment, receiptBase } from './config.ts';
+import { pastedReceipt } from './paste.ts';
 
 import type { PageContext } from './router.ts';
 
@@ -133,7 +134,7 @@ export function mount(root: HTMLElement, context: PageContext) {
       const input = round.value.trim();
       try {
         if (/^0x[0-9a-f]{64}$/i.test(input)) roundId = input.toLowerCase() as Hex;
-        else ({ roundId, applicationId } = parseReceiptLink(new URL(input)));
+        else ({ roundId, applicationId } = pastedReceipt(input));
       } catch {
         round.setCustomValidity('Use a OneMore receipt link or a 32-byte round ID.');
         round.reportValidity();
@@ -276,7 +277,7 @@ export function mount(root: HTMLElement, context: PageContext) {
       open,
       el(
         'p',
-        'When the student shows their answer QR, scan it with this device’s camera. It opens here.',
+        'When the student shows their answer QR, scan it with this device’s camera. If it opens in a different browser, copy that link and paste it below.',
         'hint',
       ),
       paste,
@@ -305,7 +306,7 @@ export function mount(root: HTMLElement, context: PageContext) {
     if (!mine)
       return fail(
         'Not requested here',
-        'This device did not create that request, or it expired. Start a new check on the device that shows the question.',
+        'This browser did not create that request, or it expired. Copy the answer link and paste it into the browser that shows the question, or start a new check there.',
       );
     let anchor;
     try {
@@ -364,10 +365,7 @@ export function mount(root: HTMLElement, context: PageContext) {
 
         ['Holder wallet', short(result.holder)],
         ['Issuer', short(anchor.issuer)],
-        [
-          'Credential valid until',
-          new Date(Number(result.credentialExpiresAt) * 1000).toLocaleDateString(),
-        ],
+        ['Credential valid until', dateText(result.credentialExpiresAt)],
       ]),
       registration,
       el(

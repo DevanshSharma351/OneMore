@@ -1,12 +1,22 @@
 import { disclosurePanel } from './public-proof.ts';
 import { icon } from './shell.ts';
 import { savedList, saveControl } from './saved.ts';
-import { parseReceiptLink, receiptLink } from '@onemore/shared/reader';
-import { Phase, type Receipt, type ReceiptRef } from '@onemore/shared/protocol';
+import { parseReceiptLink, receiptLink, type DecisionReport } from '@onemore/shared/reader';
+import { Phase, Reason, type Receipt, type ReceiptRef } from '@onemore/shared/protocol';
+import { pastedReceipt } from './paste.ts';
 import { rounds, sampleLink, roundLabel } from './rounds.ts';
 import { decisionPanel } from './decisions.ts';
 import { decisionReader, historyReader, receiptReader } from '@onemore/ui/chain';
-import { el, explanation, explorerLink, facts, qr, PHASES, statusLabel } from '@onemore/ui/labels';
+import {
+  el,
+  explainShortage,
+  explanation,
+  explorerLink,
+  facts,
+  qr,
+  PHASES,
+  statusLabel,
+} from '@onemore/ui/labels';
 import { deployment, receiptBase } from './config.ts';
 
 import markup from './receipt.html?raw';
@@ -120,8 +130,26 @@ export function mount(root: HTMLElement, context: PageContext) {
     };
   }
 
+  /** Put the reason for waiting on the receipt itself. The panel below reuses this read. */
+  function showReason(receipt: Receipt, report: Promise<DecisionReport>) {
+    const reason = el('p', 'Checking the reason…', 'hint');
+    result.querySelector('.intro')!.after(reason);
+    report
+      .then(({ receipt: read, current }) => {
+        const shortage = current.shortages[receipt.rank - 1];
+        if (!shortage || read.phase !== receipt.phase) return reason.remove();
+        reason.textContent = 'You are rank ' + receipt.rank + '. ' + explainShortage(shortage);
+      })
+      .catch(() => reason.remove());
+  }
+
   function prepareDecision(ref: ReceiptRef, receipt: Receipt) {
     if (!receipt.included || receipt.phase < Phase.Open) return;
+    let early: Promise<DecisionReport> | undefined;
+    if (receipt.reason === Reason.Shortage) {
+      early = readDecision(ref);
+      showReason(receipt, early);
+    }
     decision.hidden = false;
     decision.ontoggle = async () => {
       if (!decision.open || decision.hidden) return;
@@ -129,7 +157,7 @@ export function mount(root: HTMLElement, context: PageContext) {
       const loading = el('p', 'Checking approved lists and public evidence…');
       proof.replaceChildren(loading);
       try {
-        const report = await readDecision(ref);
+        const report = await (early?.catch(() => readDecision(ref)) ?? readDecision(ref));
         if (!loading.isConnected) return;
         if (report.receipt.phase !== receipt.phase) {
           loading.textContent =
@@ -247,7 +275,7 @@ export function mount(root: HTMLElement, context: PageContext) {
         el('h1', 'Unable to verify'),
         el(
           'p',
-          'Check the receipt link and your internet connection, then try Base Sepolia again.',
+          'Could not read Base Sepolia. Check your internet connection, then retry.',
           'intro',
         ),
       );
@@ -258,7 +286,32 @@ export function mount(root: HTMLElement, context: PageContext) {
     }
   }
 
-  if (url.search || url.hash) {
+  function complete() {
+    try {
+      parseReceiptLink(url);
+      return true;
+    } catch {
+      return false;
+    }
+  }
+
+  if ((url.search || url.hash) && !complete()) {
+    // Nothing to retry: the link itself is wrong, whatever the connection.
+    root.querySelector<HTMLElement>('#receipt')!.hidden = false;
+    const another = el('a', 'Check another receipt →', 'link-out');
+    another.href = '/receipt/';
+    result.replaceChildren(
+      el('p', 'Application receipt', 'eyebrow'),
+      el('h1', 'This link is incomplete'),
+      el(
+        'p',
+        'Part of the receipt link is missing or changed. Copy the whole link again.',
+        'intro',
+      ),
+      another,
+    );
+    retry.hidden = true;
+  } else if (url.search || url.hash) {
     root.querySelector<HTMLElement>('#receipt')!.hidden = false;
     retry.disabled = false;
     watch.checked = false;
@@ -297,11 +350,10 @@ export function mount(root: HTMLElement, context: PageContext) {
       e.preventDefault();
       const input = (e.target as HTMLFormElement).elements.namedItem('link') as HTMLInputElement;
       try {
-        const ref = parseReceiptLink(new URL(input.value.trim()));
         // Use only the two IDs from pasted links.
-        go(receiptLink(receiptBase, ref).href);
-      } catch {
-        input.setCustomValidity('That is not a OneMore receipt link.');
+        go(receiptLink(receiptBase, pastedReceipt(input.value)).href);
+      } catch (error) {
+        input.setCustomValidity(error instanceof Error ? error.message : 'Check the link.');
         input.reportValidity();
         input.addEventListener('input', () => input.setCustomValidity(''), { once: true });
       }

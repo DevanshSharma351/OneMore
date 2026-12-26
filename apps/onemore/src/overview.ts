@@ -7,6 +7,7 @@ import { BENEFIT_INR, FUNDS, NO_FUND, Phase } from '@onemore/shared/protocol';
 import { parseReceiptLink, receiptLink, type DecisionReport } from '@onemore/shared/reader';
 import { money, roundLabel, rounds, sampleLink } from './rounds.ts';
 import { deployment, receiptBase } from './config.ts';
+import { pastedReceipt } from './paste.ts';
 
 import type { PageContext } from './router.ts';
 import { thinkingSphere } from './sphere.ts';
@@ -39,7 +40,9 @@ export function mount(root: HTMLElement, { url, signal, go }: PageContext) {
   savedList(root, signal);
   const form = el('form', '', 'round-input');
   const input = el('input');
-  input.type = 'url';
+  input.inputMode = 'url';
+  input.autocapitalize = 'off';
+  input.spellcheck = false;
   input.placeholder = 'Paste a receipt link';
   input.required = true;
   input.setAttribute('aria-label', 'Receipt link');
@@ -48,10 +51,10 @@ export function mount(root: HTMLElement, { url, signal, go }: PageContext) {
   form.onsubmit = (e) => {
     e.preventDefault();
     try {
-      const ref = parseReceiptLink(new URL(input.value.trim()));
+      const ref = pastedReceipt(input.value);
       go('/overview/' + receiptLink(receiptBase, ref).search);
-    } catch {
-      input.setCustomValidity('Paste a complete OneMore receipt link.');
+    } catch (error) {
+      input.setCustomValidity(error instanceof Error ? error.message : 'Check the link.');
       input.reportValidity();
     }
   };

@@ -39,7 +39,9 @@ export function parseKit(json: string): Kit {
   let kit: Kit;
   if (raw.kind === 'onemore/student-kit') {
     const k = kitFile.parse(raw);
-    kit = { label: k.label, bundle: parseBundle(JSON.stringify(k.bundle)) };
+    // Issuer files use lowercase names. Show them as names.
+    const label = k.label[0]!.toUpperCase() + k.label.slice(1);
+    kit = { label, bundle: parseBundle(JSON.stringify(k.bundle)) };
     if (k.testHolderKey) kit.testHolderKey = k.testHolderKey as Hex;
   } else {
     kit = { label: 'Student', bundle: parseBundle(json) };

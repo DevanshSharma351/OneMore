@@ -21,6 +21,35 @@ function pinnedContract(): { file: string; address: string; name: string } {
   return { file, address: record.contractAddress, name };
 }
 
+/** Link previews need a full image address. Set ONEMORE_ORIGIN to the hosted https origin. */
+function shareTags(title: string) {
+  const property = (name: string, content: string) => ({
+    tag: 'meta',
+    attrs: { property: name, content },
+    injectTo: 'head' as const,
+  });
+  const tags = [
+    property('og:type', 'website'),
+    property('og:site_name', 'OneMore'),
+    property('og:title', title),
+    property(
+      'og:description',
+      'Prove one eligibility answer and check a tuition waiver decision. Testnet demo.',
+    ),
+  ];
+  const origin = process.env.ONEMORE_ORIGIN;
+  if (!origin) return tags;
+  const url = new URL(origin);
+  if (url.protocol !== 'https:' || url.pathname !== '/' || url.search || url.hash)
+    throw new Error('ONEMORE_ORIGIN must be a bare https origin.');
+  return [
+    ...tags,
+    property('og:image', new URL('/share.jpg', url).href),
+    property('og:image:width', '1200'),
+    property('og:image:height', '630'),
+  ];
+}
+
 /** Strict CSP: our own scripts and styles only, and reads from the listed public RPCs. */
 export const CSP = [
   "default-src 'none'",
@@ -103,6 +132,7 @@ export function hostedApp(): Plugin {
             attrs: { name: 'onemore-contract', content: contract.address },
             injectTo: 'head',
           },
+          ...shareTags(/<title>([^<]*)/.exec(html)?.[1] ?? 'OneMore'),
         ],
       };
     },

@@ -25,7 +25,7 @@ const deployment = deploymentSchema.parse(readPublicRecord(target.deploymentFile
 const hash = (data: Uint8Array) => createHash('sha256').update(data).digest('hex');
 const dist = resolve('apps/onemore/dist');
 const files = readdirSync(dist, { recursive: true, encoding: 'utf8' }).filter(
-  (file) => file === 'THIRD-PARTY.txt' || /\.(html|js|css|svg)$/.test(file),
+  (file) => file === 'THIRD-PARTY.txt' || /\.(html|js|css|svg|jpg)$/.test(file),
 );
 for (const page of [
   'index.html',

@@ -5,6 +5,7 @@ import { BENEFIT_INR, Phase, Status, type Receipt } from '@onemore/shared/protoc
 import { isUnknownRound, receiptLink } from '@onemore/shared/reader';
 import { pinnedClient, receiptReader, registrationReader } from '@onemore/ui/chain';
 import {
+  dateTimeText,
   el,
   explanation,
   explorerLink,
@@ -217,7 +218,7 @@ export function mount(root: HTMLElement, { signal, url }: PageContext) {
               );
             } else if (!pendingHash(kit)) {
               actions.append(
-                el('p', 'Withdraw before ' + deadline.toLocaleString(), 'hint'),
+                el('p', 'Withdraw before ' + dateTimeText(round.withdrawalDeadline), 'hint'),
                 withdrawPanel(kit, receipt, refresh),
               );
             }

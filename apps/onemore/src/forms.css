@@ -265,7 +265,7 @@ details[open] {
   border: 0;
   padding: 0 0 18px;
 }
-.publication.paper,
+.workspace .publication.paper:not(dialog),
 #decision.paper,
 #details {
   padding: 2px clamp(21px, 4vw, 34px);

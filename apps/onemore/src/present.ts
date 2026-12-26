@@ -52,6 +52,8 @@ export function mount(root: HTMLElement, context: PageContext) {
         (!application || k.bundle.credential.applicationId.toLowerCase() === application),
     );
     if (!kits.length) {
+      const demo = el('a', 'No kit? Try a proof →', 'link-out');
+      demo.href = '/wallet/?demo=1';
       view.replaceChildren(
         el('p', 'Share one fact', 'eyebrow'),
         el('h1', 'Add a kit to continue'),
@@ -63,6 +65,7 @@ export function mount(root: HTMLElement, context: PageContext) {
           'intro',
         ),
         kitImport(start, round, application),
+        demo,
       );
       return;
     }

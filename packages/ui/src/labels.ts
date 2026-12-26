@@ -63,8 +63,8 @@ const waiverValue = '₹' + BENEFIT_INR.toLocaleString('en-IN');
 export function explanation(r: Receipt): string {
   if (r.reason === Reason.Shortage) {
     return r.phase === Phase.Final
-      ? 'All funds available to this application are either assigned to higher ranks or unavailable under the eligibility rules. This round is final.'
-      : 'No eligible fund is available at this rank. Open the receipt comparison to see which departures could change the result.';
+      ? 'Every waiver you could use went to a student with a higher rank. This round is final.'
+      : 'Every waiver you could use has gone to a student with a higher rank. Your result may change if someone leaves.';
   }
   if (r.reason === Reason.Promoted)
     return (
@@ -80,6 +80,23 @@ export function explanation(r: Receipt): string {
   if (r.currentStatus === Status.Waitlisted)
     return 'No waiver is available to you under the current priority order.';
   return 'Your tuition waiver is worth ' + waiverValue + '.';
+}
+
+/** Spell out the month: 5/1 and 1/5 read differently across countries. */
+export function dateText(seconds: bigint): string {
+  return new Date(Number(seconds) * 1000).toLocaleDateString('en-GB', {
+    day: 'numeric',
+    month: 'short',
+    year: 'numeric',
+  });
+}
+export function dateTimeText(seconds: bigint): string {
+  const time = new Date(Number(seconds) * 1000).toLocaleTimeString('en-GB', {
+    hour: 'numeric',
+    minute: '2-digit',
+    hour12: true,
+  });
+  return dateText(seconds) + ', ' + time;
 }
 
 export function el<K extends keyof HTMLElementTagNameMap>(

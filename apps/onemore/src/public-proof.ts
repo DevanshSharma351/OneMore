@@ -1,6 +1,6 @@
 import { FUNDS, type ReceiptRef } from '@onemore/shared/protocol';
 import { publicProofReader } from '@onemore/ui/chain';
-import { el, explorerLink, facts, short } from '@onemore/ui/labels';
+import { dateTimeText, el, explorerLink, facts, short } from '@onemore/ui/labels';
 import { deployment } from './config.ts';
 
 export function disclosurePanel(ref: ReceiptRef) {
@@ -21,7 +21,6 @@ export function disclosurePanel(ref: ReceiptRef) {
           proof.yesMask & bit ? 'Public yes' : proof.noMask & bit ? 'Public no' : 'Not disclosed',
         ] as const;
       });
-      const validity = new Date(Number(proof.expiresAt) * 1000).toLocaleString();
       body.replaceChildren(
         el('h2', 'Consent verified'),
         el(
@@ -38,7 +37,7 @@ export function disclosurePanel(ref: ReceiptRef) {
         facts([
           ['Issuer', short(proof.issuer)],
           ['Holder', short(proof.holder)],
-          ['Credential expiry', validity],
+          ['Credential expiry', dateTimeText(proof.expiresAt)],
         ]),
         explorerLink('tx/' + proof.transactionHash, 'Registration at block ' + proof.blockNumber),
       );

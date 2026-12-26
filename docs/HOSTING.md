@@ -30,7 +30,7 @@ npm run build:app
 npm run preview
 ```
 
-The check suite requires Foundry. Preview uses port 4173 and applies the release headers. Confirm that the printed contract matches the intended deployment. The default is the [development contract](DEPLOYMENT.md). For the separate pitch environment, first follow the [operator instructions](OPERATIONS.md#keep-a-future-pitch-deployment-separate), then set `ONEMORE_DEPLOYMENT=pitch` for the build and verification. Collect fresh signatures for that address. Rebuild after adding a public round manifest to the dashboard.
+The check suite requires Foundry. Preview uses port 4173 and applies the release headers. Confirm that the printed contract matches the intended deployment. For an image in link previews, set `ONEMORE_ORIGIN` to the final address, such as `https://onemore.example`, when building. The pages work at any address either way. The default is the [development contract](DEPLOYMENT.md). For the separate pitch environment, first follow the [operator instructions](OPERATIONS.md#keep-a-future-pitch-deployment-separate), then set `ONEMORE_DEPLOYMENT=pitch` for the build and verification. Collect fresh signatures for that address. Rebuild after adding a public round manifest to the dashboard.
 
 ## Publish and verify
 
