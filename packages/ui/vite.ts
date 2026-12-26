@@ -82,7 +82,7 @@ const HEADERS = `/*
   Cache-Control: public, max-age=31536000, immutable
 `;
 
-function headerMap(): Record<string, string> {
+export function headerMap(): Record<string, string> {
   const block = HEADERS.split('\n\n')[0]!.split('\n').slice(1);
   return Object.fromEntries(
     block.map(
