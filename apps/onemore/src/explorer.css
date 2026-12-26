@@ -411,3 +411,38 @@
     width: 100%;
   }
 }
+
+.summary[aria-busy] .scenarios {
+  min-height: 54px;
+}
+.summary[aria-busy] .round-footer {
+  min-height: 36px;
+}
+.summary[aria-busy] .owner,
+.summary[aria-busy] .total strong {
+  width: 5em;
+  height: 1em;
+  background: #eeeef6;
+  border-radius: 12px;
+}
+.summary[aria-busy] .round-state {
+  visibility: hidden;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .summary[aria-busy] :is(.owner, .total strong, .scenarios) {
+    animation: pulse 1s ease-in-out infinite alternate;
+  }
+  .summary:not([aria-busy]) :is(.round-footer, .scenarios, .round-state, .total strong, .owner) {
+    animation: reveal-data 0.25s ease-out;
+  }
+}
+@keyframes pulse {
+  to {
+    opacity: 0.4;
+  }
+}
+@keyframes reveal-data {
+  from {
+    opacity: 0;
+  }
+}

@@ -61,11 +61,11 @@ function setup() {
     const ref = { roundId: m.roundId, applicationId: m.sampleApplicationId };
     reload.disabled = true;
     region.setAttribute('aria-busy', 'true');
-    region.replaceChildren(el('p', 'Checking the round on Base Sepolia…', 'loading'));
+    const panel = preparePanel(region);
     try {
       const report = await read(ref);
       if (id !== attempt) return;
-      render(region, report, receiptLink(receiptBase, ref), demoNames(m));
+      render(panel, report, receiptLink(receiptBase, ref), demoNames(m));
     } catch {
       if (id !== attempt) return;
       const retry = el('button', 'Try again', 'secondary');
@@ -92,26 +92,19 @@ function setup() {
 const money = (amount: number) => '₹' + amount.toLocaleString('en-IN');
 type Outcome = DecisionReport['current'];
 
-function render(region: HTMLElement, report: DecisionReport, href: URL, names?: string[]) {
-  const { receipt, lists, current } = report;
-  const opening = lists[0]!;
-  const person = (rank: number) => names?.[rank - 1] ?? 'Rank ' + rank;
-  const student = person(receipt.rank);
+// Use the same two cards while the chain responds. Populate only verified results.
+function preparePanel(region: HTMLElement) {
   const story = el('div', '', 'story');
   const art = el('img');
   art.src = '/wallet.svg';
   art.alt = '';
-  const context = el('span', '', 'context');
-  const heading = el('h2');
-  const why = el('p');
+  const context = el('span', 'Base Sepolia', 'context');
+  const heading = el('h2', 'Checking waivers');
+  const why = el('p', 'Reading the approved lists for this round…');
   const options = el('div', '', 'scenarios');
   options.setAttribute('role', 'group');
   options.setAttribute('aria-label', 'Compare approved lists');
   const bottom = el('div', '', 'round-footer');
-  const link = el('a', 'View rank ' + receipt.rank + ' receipt');
-  link.append(icon('arrow'));
-  link.href = href.href;
-  bottom.append(link, el('span', 'Read-only demo'));
   story.append(
     art,
     context,
@@ -134,7 +127,7 @@ function render(region: HTMLElement, report: DecisionReport, href: URL, names?: 
   const funds = el('div', '', 'funds');
   const symbols = ['cap', 'code', 'building', 'sprout'] as const;
   const rows = FUNDS.map((name, f) => {
-    const arc = el('span', '', 'arc fund-' + f);
+    const arc = el('span', '', 'arc empty fund-' + f);
     ring.append(arc);
     const row = el('div', '', 'fund fund-' + f);
     const badge = el('span', '', 'fund-icon');
@@ -146,6 +139,26 @@ function render(region: HTMLElement, report: DecisionReport, href: URL, names?: 
   });
   ring.append(number, el('span', 'Funded'));
   board.append(stats, funds);
+  region.replaceChildren(story, board);
+  return { story, context, heading, why, options, bottom, number, amount, state, board, rows };
+}
+
+function render(
+  panel: ReturnType<typeof preparePanel>,
+  report: DecisionReport,
+  href: URL,
+  names?: string[],
+) {
+  const { receipt, lists, current } = report;
+  const opening = lists[0]!;
+  const person = (rank: number) => names?.[rank - 1] ?? 'Rank ' + rank;
+  const student = person(receipt.rank);
+  const { story, context, heading, why, options, bottom, number, amount, state, board, rows } =
+    panel;
+  const link = el('a', 'View rank ' + receipt.rank + ' receipt');
+  link.append(icon('arrow'));
+  link.href = href.href;
+  bottom.append(link, el('span', 'Read-only demo'));
   const buttons = lists.map((list) => {
     const name = list.exitRank ? person(list.exitRank) : 'Opening';
     const button = el('button', name);
@@ -231,5 +244,4 @@ function render(region: HTMLElement, report: DecisionReport, href: URL, names?: 
     });
   }
   show(current);
-  region.replaceChildren(story, board);
 }
