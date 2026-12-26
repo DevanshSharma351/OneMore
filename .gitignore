@@ -28,3 +28,7 @@ contracts/lcov.info
 
 # Local planning note
 /OneMore-Two-Person-Plan.md
+
+# Local Cloudflare build state
+.wrangler/
+.dev.vars*

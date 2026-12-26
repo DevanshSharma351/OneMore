@@ -3,7 +3,7 @@ import { createHash } from 'node:crypto';
 import { readdirSync, readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 
-import { CSP } from '../../packages/ui/vite.ts';
+import { headerMap } from '../../packages/ui/vite.ts';
 import { deploymentSchema } from '../round/input.ts';
 import { deploymentTarget, readPublicRecord } from './commands.ts';
 
@@ -54,11 +54,10 @@ for (const file of files) {
     hash(new Uint8Array(await response.arrayBuffer())) !== hash(readFileSync(resolve(dist, file)))
   )
     throw new Error('Different or missing file at ' + url.href);
-  if (
-    file.endsWith('.html') &&
-    (response.headers.get('content-security-policy') !== CSP ||
-      response.headers.get('referrer-policy') !== 'no-referrer')
-  )
-    throw new Error('Check the security headers at ' + url.href);
+  if (file.endsWith('.html')) {
+    for (const [key, value] of Object.entries(headerMap())) {
+      if (response.headers.get(key) !== value) throw new Error('Check ' + key + ' at ' + url.href);
+    }
+  }
 }
 console.log('Verified pages, security headers and assets', site.origin, deployment.contractAddress);
