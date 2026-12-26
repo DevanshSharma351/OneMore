@@ -2,17 +2,17 @@
 
 **Start here.** Use the same workspace on both branches. Do not retype the signing schema or edit the generated ABI. Agree on any changes to this document, the example, the contract and both consumers in one review.
 
-| Need | Import or open |
-| --- | --- |
-| Signatures, types, fund order, constants and helpers | [`@onemore/shared/protocol`](../packages/shared/src/protocol.ts) |
-| viem contract calls and events | [`@onemore/shared/abi`](../packages/shared/src/generated/oneMore.ts) |
-| One signed Kabir example, digests and receipt | [v1.json](../packages/shared/examples/v1.json) |
-| Runnable signing and encoding checks | [protocol.test.ts](../scripts/test/protocol.test.ts) |
-| Private JSON schemas | [One-fact presentation](../packages/shared/schema/fact-presentation.schema.json) · [Local round input](../packages/shared/schema/round-input.schema.json) |
-| Public JSON schemas | [Deployment](../packages/shared/schema/deployment.schema.json) · [Round manifest](../packages/shared/schema/round-manifest.schema.json) · [Receipt](../packages/shared/schema/receipt.schema.json) |
-| Browser-safe receipt links and pinned reads | [`@onemore/shared/reader`](../packages/shared/src/reader.ts) |
-| Confirmed chain, contract and two live samples | [Base Sepolia development records](DEPLOYMENT.md) |
-| Contract interface | [IOneMore.sol](../contracts/src/IOneMore.sol) |
+| Need                                                 | Import or open                                                                                                                                                                                     |
+| ---------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Signatures, types, fund order, constants and helpers | [`@onemore/shared/protocol`](../packages/shared/src/protocol.ts)                                                                                                                                   |
+| viem contract calls and events                       | [`@onemore/shared/abi`](../packages/shared/src/generated/oneMore.ts)                                                                                                                               |
+| One signed Kabir example, digests and receipt        | [v1.json](../packages/shared/examples/v1.json)                                                                                                                                                     |
+| Runnable signing and encoding checks                 | [protocol.test.ts](../scripts/test/protocol.test.ts)                                                                                                                                               |
+| Private JSON schemas                                 | [One-fact presentation](../packages/shared/schema/fact-presentation.schema.json) · [Local round input](../packages/shared/schema/round-input.schema.json)                                          |
+| Public JSON schemas                                  | [Deployment](../packages/shared/schema/deployment.schema.json) · [Round manifest](../packages/shared/schema/round-manifest.schema.json) · [Receipt](../packages/shared/schema/receipt.schema.json) |
+| Browser-safe receipt links and pinned reads          | [`@onemore/shared/reader`](../packages/shared/src/reader.ts)                                                                                                                                       |
+| Confirmed chain, contract and two live samples       | [Base Sepolia development records](DEPLOYMENT.md)                                                                                                                                                  |
+| Contract interface                                   | [IOneMore.sol](../contracts/src/IOneMore.sol)                                                                                                                                                      |
 
 ```sh
 git clone --branch main https://github.com/DevanshSharma351/OneMore.git
@@ -30,13 +30,13 @@ Run `npm run preview:base` to compare your own receipt against both live develop
 
 All five schemas use JSON Schema draft 2020-12. Import a schema with a path such as `@onemore/shared/schema/receipt.schema.json`. The schema files describe the transport format and contain no example records. Run `npm run schema:check` to detect drift.
 
-| Payload | Producer and consumer | Valid example |
-| --- | --- | --- |
-| `FactPresentation` | B's holder app shares one opening with the intended private verifier | `fact` in the [offline vector](../packages/shared/examples/v1.json) |
-| `RoundInput` | B supplies A with a local-only signed file | Generate locally with `npm run round -- prepare <fresh-label>` on a machine with the development manifest. Keep the result private. |
-| `Deployment` | A supplies the trusted contract for every page | [Development deployment](../packages/shared/deployments/84532/contract.json) |
-| `RoundManifest` | A supplies a confirmed round and sample reference | [Isha](../packages/shared/deployments/84532/dev-isha.json) or [Zoya](../packages/shared/deployments/84532/dev-zoya.json) |
-| `Receipt` | B reads the current result from the pinned contract | `expected.waitlisted` in the offline vector or `npm run round -- read dev-isha` |
+| Payload            | Producer and consumer                                                | Valid example                                                                                                                       |
+| ------------------ | -------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------- |
+| `FactPresentation` | B's holder app shares one opening with the intended private verifier | `fact` in the [offline vector](../packages/shared/examples/v1.json)                                                                 |
+| `RoundInput`       | B supplies A with a local-only signed file                           | Generate locally with `npm run round -- prepare <fresh-label>` on a machine with the development manifest. Keep the result private. |
+| `Deployment`       | A supplies the trusted contract for every page                       | [Development deployment](../packages/shared/deployments/84532/contract.json)                                                        |
+| `RoundManifest`    | A supplies a confirmed round and sample reference                    | [Isha](../packages/shared/deployments/84532/dev-isha.json) or [Zoya](../packages/shared/deployments/84532/dev-zoya.json)            |
+| `Receipt`          | B reads the current result from the pinned contract                  | `expected.waitlisted` in the offline vector or `npm run round -- read dev-isha`                                                     |
 
 Passing JSON validation only establishes the shape. The verifier still checks signatures, audience, challenge, expiry and the selected commitment. Use the pinned chain reader for decisions and A's preflight for registration. A JSON file alone cannot establish eligibility or a current award.
 
@@ -48,14 +48,14 @@ Passing JSON validation only establishes the shape. The verifier still checks si
 
 ## Wire format
 
-| Value | Agreement |
-| --- | --- |
-| Network | Base Sepolia `84532` for a published app. Local Anvil `31337` for tests only. Pin the chain and contract outside user input. |
-| EIP-712 domain | `{ name: 'OneMore', version: '1', chainId, verifyingContract }` from `domain()`. All four signatures use this domain. EOA signatures are 65 bytes. |
-| IDs | Fresh, nonzero, cryptographically random `bytes32` values per round and per application. Use `0x` and 64 hex digits. No student identifier or name. |
-| Numbers | Rank 1–5. Fund 0–3, or 255 for none. JSON encodes uint64 timestamps and the deployment block as unsigned decimal strings. Convert timestamps to `bigint` for viem. Other numbers are JSON integers. All times are Unix seconds. |
-| Fund order | 0 General, 1 Engineering, 2 Hostel, 3 First-year. One seat each, equal ₹25,000 tuition waiver. |
-| Masks | Bit `1 << fund` indicates that fund. An unset disclosure bit is unknown. A shortage mask uses `1 << (rank - 1)` instead. A five-entry list is always in rank order. |
+| Value          | Agreement                                                                                                                                                                                                                       |
+| -------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Network        | Base Sepolia `84532` for a published app. Local Anvil `31337` for tests only. Pin the chain and contract outside user input.                                                                                                    |
+| EIP-712 domain | `{ name: 'OneMore', version: '1', chainId, verifyingContract }` from `domain()`. All four signatures use this domain. EOA signatures are 65 bytes.                                                                              |
+| IDs            | Fresh, nonzero, cryptographically random `bytes32` values per round and per application. Use `0x` and 64 hex digits. No student identifier or name.                                                                             |
+| Numbers        | Rank 1–5. Fund 0–3, or 255 for none. JSON encodes uint64 timestamps and the deployment block as unsigned decimal strings. Convert timestamps to `bigint` for viem. Other numbers are JSON integers. All times are Unix seconds. |
+| Fund order     | 0 General, 1 Engineering, 2 Hostel, 3 First-year. One seat each, equal ₹25,000 tuition waiver.                                                                                                                                  |
+| Masks          | Bit `1 << fund` indicates that fund. An unset disclosure bit is unknown. A shortage mask uses `1 << (rank - 1)` instead. A five-entry list is always in rank order.                                                             |
 
 ## Sign in this order
 
@@ -78,21 +78,26 @@ Exchange a local-only `RoundInput` outside version control under `.local/`. The 
 
 ```ts
 const input: RoundInput = {
-  schemaVersion: 1, chainId, contractAddress, policy, approvalA, approvalB,
+  schemaVersion: 1,
+  chainId,
+  contractAddress,
+  policy,
+  approvalA,
+  approvalB,
   registrations: [meera, arjun, isha, kabir, zoya],
   privateEligibility, // five 4-bit masks, local operator only
-}
+};
 // Each registration matches example.registration
 // { credential, issuerSignature, publicMask, consent, openings }
 ```
 
-| Rank | Publish yes | Publish no | publicMask |
-| --- | --- | --- | --- |
-| 1 · Meera | General, Engineering | First-year | 11 |
-| 2 · Arjun | Engineering, Hostel | First-year | 14 |
-| 3 · Isha | Hostel | First-year | 12 |
-| 4 · Kabir | General | First-year | 9 |
-| 5 · Zoya | First-year | — | 8 |
+| Rank      | Publish yes          | Publish no | publicMask |
+| --------- | -------------------- | ---------- | ---------- |
+| 1 · Meera | General, Engineering | First-year | 11         |
+| 2 · Arjun | Engineering, Hostel  | First-year | 14         |
+| 3 · Isha  | Hostel               | First-year | 12         |
+| 4 · Kabir | General              | First-year | 9          |
+| 5 · Zoya  | First-year           | —          | 8          |
 
 Registration calldata and logs are public and permanent, including the holder's address, rank and consented answers. The private fact exchange is a different action. The public record may allow inferences even about unopened answers. Never use real student data or a wallet that holds real funds.
 
@@ -101,28 +106,32 @@ Registration calldata and logs are public and permanent, including the holder's 
 A supplies a `RoundManifest` with `schemaVersion`, `chainId`, `contractAddress`, `deploymentBlock`, `deploymentTx`, `runtimeCodeHash`, `roundId`, `sampleApplicationId` (rank 4), `openingTx` and `withdrawalDeadline`. Verify chain ID at RPC and pin the address and code hash to the trusted deployment. The receipt QR contains only the verifier origin and path plus `?roundId=0x…&applicationId=0x…`. Never accept a chain, RPC URL or contract override from the QR.
 
 ```ts
-import deployment from '@onemore/shared/base-sepolia.json' with { type: 'json' }
-import type { Deployment } from '@onemore/shared/protocol'
-import { createReceiptReader, createReceiptHistoryReader, parseReceiptLink } from '@onemore/shared/reader'
+import deployment from '@onemore/shared/base-sepolia.json' with { type: 'json' };
+import type { Deployment } from '@onemore/shared/protocol';
+import {
+  createReceiptReader,
+  createReceiptHistoryReader,
+  parseReceiptLink,
+} from '@onemore/shared/reader';
 
 // Only the trusted, bundled deployment is a build input. The link supplies two IDs.
-const rpc = 'https://sepolia.base.org'
-const ref = parseReceiptLink(new URL(location.href))
-const readReceipt = createReceiptReader(deployment as Deployment, rpc)
-const receipt = await readReceipt(ref)
+const rpc = 'https://sepolia.base.org';
+const ref = parseReceiptLink(new URL(location.href));
+const readReceipt = createReceiptReader(deployment as Deployment, rpc);
+const receipt = await readReceipt(ref);
 
 // Fetch separately when the user requests history.
-const readHistory = createReceiptHistoryReader(deployment as Deployment, rpc)
-const { changes, blockNumber } = await readHistory(ref)
+const readHistory = createReceiptHistoryReader(deployment as Deployment, rpc);
+const { changes, blockNumber } = await readHistory(ref);
 ```
 
-| Field | Meaning |
-| --- | --- |
-| `included`, `rank` | Registered application, including after withdrawal. An unknown ID returns false and rank 0. An unknown round reverts. |
+| Field                            | Meaning                                                                                                               |
+| -------------------------------- | --------------------------------------------------------------------------------------------------------------------- |
+| `included`, `rank`               | Registered application, including after withdrawal. An unknown ID returns false and rank 0. An unknown round reverts. |
 | `openingStatus`, `currentStatus` | 0 Unknown, 1 Included, 2 Waitlisted, 3 Offered, 4 Withdrawn. Before opening both report Included for a registered ID. |
-| `openingFund`, `currentFund` | Fund ID or 255. General is **0**. Check the sentinel explicitly. |
-| `reason` | 0 None, 1 Shortage, 2 Withdrawn, 3 Promoted from the waitlist, 4 Reassigned to a different source. |
-| `phase` | 0 Registering, 1 Frozen, 2 Open, 3 Final. The next receipt after a successful withdrawal is already Final. |
+| `openingFund`, `currentFund`     | Fund ID or 255. General is **0**. Check the sentinel explicitly.                                                      |
+| `reason`                         | 0 None, 1 Shortage, 2 Withdrawn, 3 Promoted from the waitlist, 4 Reassigned to a different source.                    |
+| `phase`                          | 0 Registering, 1 Frozen, 2 Open, 3 Final. The next receipt after a successful withdrawal is already Final.            |
 
 For Anvil development only, pass `{ local: true }` as the third argument and use the current 31337 manifest. The helper checks chain ID, deployment block and runtime code hash and reads the receipt at the same block as the code. Catch errors from link parsing and all reads.
 

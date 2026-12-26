@@ -6,13 +6,13 @@ The [official event page](https://hack4hack.com/hackathons/chainshift-2026-web3-
 
 ## Submission fields
 
-| Field | Value |
-| --- | --- |
-| Public repository | [DevanshSharma351/OneMore](https://github.com/DevanshSharma351/OneMore) |
-| Network | Base Sepolia, chain 84532 |
-| Contract | [`0xCd83794f9d4B8a9Df746ad8dD68e240D7F6B6E7B`](https://sepolia.basescan.org/address/0xCd83794f9d4B8a9Df746ad8dD68e240D7F6B6E7B) |
-| Demo | [1 minute 45 seconds, captioned MP4](submission/OneMore.mp4) |
-| Deck | [Six slides including the cover, with presenter notes](submission/OneMore.pptx) |
+| Field             | Value                                                                                                                           |
+| ----------------- | ------------------------------------------------------------------------------------------------------------------------------- |
+| Public repository | [DevanshSharma351/OneMore](https://github.com/DevanshSharma351/OneMore)                                                         |
+| Network           | Base Sepolia, chain 84532                                                                                                       |
+| Contract          | [`0xCd83794f9d4B8a9Df746ad8dD68e240D7F6B6E7B`](https://sepolia.basescan.org/address/0xCd83794f9d4B8a9Df746ad8dD68e240D7F6B6E7B) |
+| Demo              | [1 minute 45 seconds, captioned MP4](submission/OneMore.mp4)                                                                    |
+| Deck              | [Six slides including the cover, with presenter notes](submission/OneMore.pptx)                                                 |
 
 **Short description for the team workspace**
 
@@ -20,13 +20,13 @@ A student can prove eligibility for one tuition waiver without handing over an e
 
 ## Evidence against the judging criteria
 
-| Criterion | Demonstration | Limitation to explain |
-| --- | --- | --- |
-| Problem and impact, 25 | Show the four questions, choose one and inspect the single opening. Then show how a change of funding source can preserve a fourth waiver. | These are fictional examples. There is no measured pilot impact. |
-| Onchain design and security, 25 | Open **What did I publish?** and follow the transaction. Explain the [signature and contract checks](VERIFICATION.md). | The issuer supplies the original facts and ranks. Public evidence is permanent. The RPC remains a trust dependency. |
-| Working demo and UX, 20 | Start without a wallet, inspect a public receipt, then compare the approved outcomes. With a matching kit, answer a live request in Verify. | The quick proof uses temporary local accounts. Registration checks read a different application on Base Sepolia. |
-| Innovation, 15 | Show the [shortage proof](../contracts/src/DecisionVerifier.sol) and why it still holds when hidden facts are treated as possible matches. Compare rank 3 and rank 5 leaving. | V1 covers five students, four equal awards and a single withdrawal. |
-| Presentation, 15 | Use the six slides, captioned recording and [live script](REHEARSAL.md). | Keep an offline copy and avoid claiming a preview was a withdrawal. |
+| Criterion                       | Demonstration                                                                                                                                                                 | Limitation to explain                                                                                               |
+| ------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------- |
+| Problem and impact, 25          | Show the four questions, choose one and inspect the single opening. Then show how a change of funding source can preserve a fourth waiver.                                    | These are fictional examples. There is no measured pilot impact.                                                    |
+| Onchain design and security, 25 | Open **What did I publish?** and follow the transaction. Explain the [signature and contract checks](VERIFICATION.md).                                                        | The issuer supplies the original facts and ranks. Public evidence is permanent. The RPC remains a trust dependency. |
+| Working demo and UX, 20         | Start without a wallet, inspect a public receipt, then compare the approved outcomes. With a matching kit, answer a live request in Verify.                                   | The quick proof uses temporary local accounts. Registration checks read a different application on Base Sepolia.    |
+| Innovation, 15                  | Show the [shortage proof](../contracts/src/DecisionVerifier.sol) and why it still holds when hidden facts are treated as possible matches. Compare rank 3 and rank 5 leaving. | V1 covers five students, four equal awards and a single withdrawal.                                                 |
+| Presentation, 15                | Use the six slides, captioned recording and [live script](REHEARSAL.md).                                                                                                      | Keep an offline copy and avoid claiming a preview was a withdrawal.                                                 |
 
 ## What we learned from other projects
 

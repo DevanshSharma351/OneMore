@@ -17,7 +17,8 @@ const deployment = {
 } as unknown as Deployment;
 const ref = { roundId: `0x${'1'.repeat(64)}`, applicationId: `0x${'2'.repeat(64)}` } as const;
 
-type Mode = 'ok' | 'down' | 'limited' | 'wrong-chain' | 'wrong-code' | 'fails-late' | 'unknown-round';
+type Mode =
+  'ok' | 'down' | 'limited' | 'wrong-chain' | 'wrong-code' | 'fails-late' | 'unknown-round';
 const real = globalThis.fetch;
 afterEach(() => {
   globalThis.fetch = real;
@@ -35,7 +36,8 @@ function servers(...modes: Mode[]) {
     if (mode === 'limited') return new Response('Too many requests', { status: 429 });
     const { id, method } = (await request.json()) as { id: number; method: string };
     const reply = (body: object) => Response.json({ jsonrpc: '2.0', id, ...body });
-    if (method === 'eth_chainId') return reply({ result: mode === 'wrong-chain' ? '0x1' : '0x14a34' });
+    if (method === 'eth_chainId')
+      return reply({ result: mode === 'wrong-chain' ? '0x1' : '0x14a34' });
     if (method === 'eth_blockNumber') return reply({ result: '0x14' });
     if (method === 'eth_getCode') return reply({ result: mode === 'wrong-code' ? '0x6002' : CODE });
     if (mode === 'fails-late') return new Response('Unavailable', { status: 503 });

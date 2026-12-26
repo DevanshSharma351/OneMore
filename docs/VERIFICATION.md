@@ -2,15 +2,15 @@
 
 Reproduce with `npm run check` and `npm run demo` from the root. These are engineering checks of a bounded prototype. They do not constitute an independent security audit.
 
-| Layer | Evidence |
-| --- | --- |
-| Shared v1 | [viem tests](../scripts/test/protocol.test.ts) and [Solidity test](../contracts/test/Protocol.t.sol) read the same JSON, verify both sponsors, the issuer and exact holder consent, and check the public answer openings. A test-only adapter reproduces the offline vector's fixed domain. Production code always derives the domain from the actual chain and contract. |
-| Matcher | [Independent membership oracle](../packages/matcher/test/matcher.test.ts) checks the 501 partial assignments, every removal of one of the 11 disclosures, and all 2,560 comparisons. It assigns funds to ranks using sets of possible recipient groups, independent of the matcher's ranked enumeration. |
-| Registration | [Foundry tests](../contracts/test/Registration.t.sol) check domain separation, replay, malformed signatures, roster order, duplicate holders, ranks and IDs, exact consent, answer binding, expiry, access control, cutoffs and freeze. |
-| Offers | [Foundry tests](../contracts/test/Decisions.t.sol) check batched alternatives, unproven awards, repeated funds, omitted exclusions, priority, wrong wallets, exit binding, round isolation and deadline boundaries. |
-| Operator input | [Input tests](../scripts/test/input.test.ts) exercise strict JSON parsing, signature and deployment validation, altered openings and missing disclosures. |
-| Transactions | [Anvil tests](../scripts/test/round.integration.ts) send real signed transactions to a disposable local chain, check all five scenarios and event history, resume a partial round, detect a duplicate retry and fail on a disconnected RPC. |
-| Reader | [Link checks](../scripts/test/reader.test.ts) and the [local preview test](../scripts/test/preview.integration.ts) check QR field restrictions, read-only RPC access, no local file route, unchanged application references, and failure on a wrong code hash or disconnected chain. |
+| Layer          | Evidence                                                                                                                                                                                                                                                                                                                                                                  |
+| -------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Shared v1      | [viem tests](../scripts/test/protocol.test.ts) and [Solidity test](../contracts/test/Protocol.t.sol) read the same JSON, verify both sponsors, the issuer and exact holder consent, and check the public answer openings. A test-only adapter reproduces the offline vector's fixed domain. Production code always derives the domain from the actual chain and contract. |
+| Matcher        | [Independent membership oracle](../packages/matcher/test/matcher.test.ts) checks the 501 partial assignments, every removal of one of the 11 disclosures, and all 2,560 comparisons. It assigns funds to ranks using sets of possible recipient groups, independent of the matcher's ranked enumeration.                                                                  |
+| Registration   | [Foundry tests](../contracts/test/Registration.t.sol) check domain separation, replay, malformed signatures, roster order, duplicate holders, ranks and IDs, exact consent, answer binding, expiry, access control, cutoffs and freeze.                                                                                                                                   |
+| Offers         | [Foundry tests](../contracts/test/Decisions.t.sol) check batched alternatives, unproven awards, repeated funds, omitted exclusions, priority, wrong wallets, exit binding, round isolation and deadline boundaries.                                                                                                                                                       |
+| Operator input | [Input tests](../scripts/test/input.test.ts) exercise strict JSON parsing, signature and deployment validation, altered openings and missing disclosures.                                                                                                                                                                                                                 |
+| Transactions   | [Anvil tests](../scripts/test/round.integration.ts) send real signed transactions to a disposable local chain, check all five scenarios and event history, resume a partial round, detect a duplicate retry and fail on a disconnected RPC.                                                                                                                               |
+| Reader         | [Link checks](../scripts/test/reader.test.ts) and the [local preview test](../scripts/test/preview.integration.ts) check QR field restrictions, read-only RPC access, no local file route, unchanged application references, and failure on a wrong code hash or disconnected chain.                                                                                      |
 
 ## Browser and registration checks
 
@@ -53,12 +53,12 @@ For this example, seven yes answers support all funded pairs. The four First-yea
 
 Foundry 1.7.1, solc 0.8.39, Cancun, optimizer 200 runs. Runtime bytecode measured 11,979 bytes. The following values are illustrative gas units. Random calldata changes gas slightly. Base Sepolia transaction cost also includes network-dependent fees.
 
-| Action | Measured gas |
-| --- | ---: |
-| Deployment | 2,654,722 |
+| Action                                                     |    Measured gas |
+| ---------------------------------------------------------- | --------------: |
+| Deployment                                                 |       2,654,722 |
 | Round creation, registration × 5, freeze and open combined | about 1,227,000 |
-| One withdrawal with all receipt updates | about 75,000 |
-| No-exit finalization | about 68,150 |
+| One withdrawal with all receipt updates                    |    about 75,000 |
+| No-exit finalization                                       |    about 68,150 |
 
 ## Trust boundary
 

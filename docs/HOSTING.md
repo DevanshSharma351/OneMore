@@ -13,14 +13,14 @@ npm run dev
 
 Open [localhost:5173](http://localhost:5173). The dev server binds to loopback. For a second phone, use a hosted HTTPS deployment. A QR that points to localhost opens the scanning device's own loopback interface.
 
-| Route | Purpose |
-| --- | --- |
-| `/` | Landing page, task guide and appearance switch. Legacy receipt queries open the receipt page. |
+| Route        | Purpose                                                                                                            |
+| ------------ | ------------------------------------------------------------------------------------------------------------------ |
+| `/`          | Landing page, task guide and appearance switch. Legacy receipt queries open the receipt page.                      |
 | `/overview/` | Explore a sample or linked receipt on the configured contract. Add `?practice=1` for an editable local simulation. |
-| `/wallet/` | Import a fictional student kit, display a receipt QR or withdraw. Add `?demo=1` for a temporary local proof. |
-| `/receipt/` | Check a decision, public consent, approved exits and history using a receipt link. |
-| `/check/` | Ask any applicant in a round or restrict the question to one receipt. |
-| `/present/` | Review a pending request, choose a matching credential and sign or decline. |
+| `/wallet/`   | Import a fictional student kit, display a receipt QR or withdraw. Add `?demo=1` for a temporary local proof.       |
+| `/receipt/`  | Check a decision, public consent, approved exits and history using a receipt link.                                 |
+| `/check/`    | Ask any applicant in a round or restrict the question to one receipt.                                              |
+| `/present/`  | Review a pending request, choose a matching credential and sign or decline.                                        |
 
 ## Build once
 

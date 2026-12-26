@@ -110,12 +110,12 @@ For a no-exit round run `npm run round -- finalize <label>` once the deadline ha
 
 Only the generated ABI and public Base Sepolia manifests belong in Git. Review the files before pushing. No private input is needed in either public page.
 
-| Location | Handling |
-| --- | --- |
-| `.local/base-sepolia-coordinator.key` | Plaintext disposable test key on this machine, mode 0600. Keep it private. |
-| `.local/<label>.holders.json` | Synthetic holder keys for the CLI. Anyone with a key can exercise that holder's exit. |
-| `.local/<label>.round.json` | Local signed input and private eligibility masks. Never copy into apps, static hosting or logs. |
-| `packages/shared/deployments/84532/` | Verified public records only. Review the chain, address, deployment block, code hash, sample reference and transaction links. |
-| `packages/shared/examples/v1.json` | Offline signing example for tests. The sample domain is a dummy address. |
+| Location                              | Handling                                                                                                                      |
+| ------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------- |
+| `.local/base-sepolia-coordinator.key` | Plaintext disposable test key on this machine, mode 0600. Keep it private.                                                    |
+| `.local/<label>.holders.json`         | Synthetic holder keys for the CLI. Anyone with a key can exercise that holder's exit.                                         |
+| `.local/<label>.round.json`           | Local signed input and private eligibility masks. Never copy into apps, static hosting or logs.                               |
+| `packages/shared/deployments/84532/`  | Verified public records only. Review the chain, address, deployment block, code hash, sample reference and transaction links. |
+| `packages/shared/examples/v1.json`    | Offline signing example for tests. The sample domain is a dummy address.                                                      |
 
 The ignored directory uses owner-only permissions and stores its contents unencrypted. Keep it out of backups and development server roots. Serve only the app's built output. When setting up Vite, deny `**/.local/**`, `**/*.key` and local round files in addition to its default deny list. Never put keys or unpublished answers in a `VITE_*` variable. A lost coordinator prevents new setup on that deployment. Already open rounds remain independently usable.

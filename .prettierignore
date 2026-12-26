@@ -1,3 +1,7 @@
 packages/shared/src/generated/
 packages/shared/deployments/
 package-lock.json
+packages/shared/schema/
+apps/onemore/src/third-party/
+docs/submission/
+**/dist/

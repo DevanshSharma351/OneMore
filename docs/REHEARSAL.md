@@ -2,14 +2,14 @@
 
 Use the [six slides](submission/OneMore.pptx). Download the [captioned recording](submission/OneMore.mp4) before presenting. Use only synthetic data. The examples below require no transactions.
 
-| Time | On screen | What to explain |
-| --- | --- | --- |
-| 0:00–0:35 | Home | A student needs to answer one eligibility question. Why hand over the entire file? |
-| 0:35–1:35 | Try a proof | Choose Hostel, review what will travel, sign and open the message. The temporary issuer and holder are local. One opening and four commitments reach the verifier. |
-| 1:35–2:05 | Change the answer, then Reuse the proof | The signature binds the answer through its commitment. The verifier also checks the unused request. |
-| 2:05–3:05 | Inspect a Base Sepolia receipt, then What did I publish? | Switch to the separate onchain record. Follow the transaction. Consent made two of this applicant’s answers public. |
-| 3:05–4:20 | Explore round | Show why rank 4 waits. Compare the rank 3 exit that frees General with the rank 5 exit that leaves First-year unused. Both are approved previews. |
-| 4:20–5:00 | Return to the receipt and choose Verify eligibility | Explain how a live request pins the application and the college issuer. The same receipt remains checkable after the issuer stops serving requests. |
+| Time      | On screen                                                | What to explain                                                                                                                                                    |
+| --------- | -------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| 0:00–0:35 | Home                                                     | A student needs to answer one eligibility question. Why hand over the entire file?                                                                                 |
+| 0:35–1:35 | Try a proof                                              | Choose Hostel, review what will travel, sign and open the message. The temporary issuer and holder are local. One opening and four commitments reach the verifier. |
+| 1:35–2:05 | Change the answer, then Reuse the proof                  | The signature binds the answer through its commitment. The verifier also checks the unused request.                                                                |
+| 2:05–3:05 | Inspect a Base Sepolia receipt, then What did I publish? | Switch to the separate onchain record. Follow the transaction. Consent made two of this applicant’s answers public.                                                |
+| 3:05–4:20 | Explore round                                            | Show why rank 4 waits. Compare the rank 3 exit that frees General with the rank 5 exit that leaves First-year unused. Both are approved previews.                  |
+| 4:20–5:00 | Return to the receipt and choose Verify eligibility      | Explain how a live request pins the application and the college issuer. The same receipt remains checkable after the issuer stops serving requests.                |
 
 **Three questions to rehearse**
 
@@ -33,11 +33,11 @@ npm run verify:base
 
 Choose one path and tell the audience which one they are seeing.
 
-| What to show | How to run it | Where changes happen |
-| --- | --- | --- |
-| Live public receipt and confirmed history | `npm run preview:base` and open **Receipt details** | Reads the two development rounds directly from Base Sepolia. |
-| All exits against the published contract | `npm run replay:base` | A local fork of the public opening block. All five results are checked after each scenario. |
-| Interactive rehearsal with test signers | `npm run local -- --phone` on trusted Wi-Fi, or `npm run local` on one computer | A fresh local Anvil chain. This is the route for the script below. |
+| What to show                               | How to run it                                                                                                                                         | Where changes happen                                                                                                                          |
+| ------------------------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------- |
+| Live public receipt and confirmed history  | `npm run preview:base` and open **Receipt details**                                                                                                   | Reads the two development rounds directly from Base Sepolia.                                                                                  |
+| All exits against the published contract   | `npm run replay:base`                                                                                                                                 | A local fork of the public opening block. All five results are checked after each scenario.                                                   |
+| Interactive rehearsal with test signers    | `npm run local -- --phone` on trusted Wi-Fi, or `npm run local` on one computer                                                                       | A fresh local Anvil chain. This is the route for the script below.                                                                            |
 | Combined presentation with the student app | [Prepare separate pitch rounds](OPERATIONS.md#keep-a-future-pitch-deployment-separate) with two unused recipient wallets and the independent verifier | Transactions signed by the appropriate test holder on Base Sepolia. Check the contract, round IDs, gas and deadlines before taking the stage. |
 
 ## What to show and say
@@ -62,12 +62,12 @@ Use `quit` to finish the local run. Restart for new references. A completed publ
 
 ## Likely questions
 
-| Question | Short answer |
-| --- | --- |
+| Question                                            | Short answer                                                                                                                                                                                           |
+| --------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
 | Could an unpublished answer change who gets funded? | Each award needs a disclosed yes. For a shortage, an undisclosed answer counts as possible. For this example, all 512 completions of the hidden answers preserve membership across the five decisions. |
-| What does the issuer control? | Identity, eligibility and rank. The contract verifies signed commitments, public openings, eligibility, priority and continuity. A dishonest issuer can still misstate a real-world fact. |
-| Who can read a receipt? | Anyone with the reference and an available RPC. Addresses and disclosed facts are public and can be linked. A private presentation opens one selected answer to a named verifier. |
-| What happens if nobody leaves? | At the deadline, anyone can submit finalization. The original offers stay in place. |
-| Can this run for a whole university? | The prototype covers five applicants, four equal one-seat waivers and one exit. Scaling and multi-exit rules require further design and testing. |
+| What does the issuer control?                       | Identity, eligibility and rank. The contract verifies signed commitments, public openings, eligibility, priority and continuity. A dishonest issuer can still misstate a real-world fact.              |
+| Who can read a receipt?                             | Anyone with the reference and an available RPC. Addresses and disclosed facts are public and can be linked. A private presentation opens one selected answer to a named verifier.                      |
+| What happens if nobody leaves?                      | At the deadline, anyone can submit finalization. The original offers stay in place.                                                                                                                    |
+| Can this run for a whole university?                | The prototype covers five applicants, four equal one-seat waivers and one exit. Scaling and multi-exit rules require further design and testing.                                                       |
 
 If the network fails, show the verification error and retry. Label any local demonstration clearly. The [deployment evidence](DEPLOYMENT.md) links the public records, and the [verification guide](VERIFICATION.md) covers the tests and trust assumptions.

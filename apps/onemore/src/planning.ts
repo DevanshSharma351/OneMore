@@ -20,7 +20,7 @@ export function allocate(eligibility: readonly (readonly boolean[])[], exitRank 
   function better(a: number[], b: number[]) {
     const diff = score(a) - score(b);
     if (diff) return diff > 0;
-    const different = a.findIndex((f, i) => (f >= 0) !== (b[i]! >= 0));
+    const different = a.findIndex((f, i) => f >= 0 !== b[i]! >= 0);
     if (different >= 0) return a[different]! >= 0;
     const tie = a.findIndex((f, i) => f !== b[i]);
     return tie >= 0 && a[tie]! < b[tie]!;
