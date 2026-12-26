@@ -18,6 +18,7 @@
     "format:check": "forge fmt --root contracts --check && prettier --check packages/matcher packages/shared/src scripts/deploy scripts/round scripts/test",
     "test": "npm run schema:check && npm run typecheck && npm run test:unit && npm run test:solidity && npm run test:integration",
     "check": "npm run format:check && npm test",
+    "test:browser": "npm run build:app && node scripts/test/browser.ts",
     "test:protocol": "node --test scripts/test/protocol.test.ts",
     "test:unit": "node --test packages/matcher/test/*.test.ts packages/credentials/test/*.test.ts packages/ui/test/*.test.ts scripts/test/*.test.ts",
     "test:solidity": "forge test --root contracts",
@@ -47,6 +48,7 @@
   "devDependencies": {
     "@types/node": "24.19.5",
     "esbuild": "0.28.2",
+    "playwright-core": "1.66.1",
     "prettier": "3.10.3",
     "qrcode-generator": "2.0.4",
     "typescript": "7.1.2"
